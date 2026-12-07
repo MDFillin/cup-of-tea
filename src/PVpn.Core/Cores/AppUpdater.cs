@@ -27,15 +27,43 @@ public static partial class AppUpdater
     {
         if (repository.Length == 0)
             throw new AppUpdateException("источник обновлений не настроен");
-        var url = $"https://api.github.com/repos/{repository}/releases/latest";
+        // Не «/releases/latest»: в том же репозитории выходят и другие программы (релизы tv-v…). Стань такой релиз
+        // «последним» — программа решила бы, что версия непонятная, и обновления молча перестали бы приходить.
+        var url = $"https://api.github.com/repos/{repository}/releases?per_page=30";
         using var response = await http.GetAsync(url, ct).ConfigureAwait(false);
         if ((int)response.StatusCode == 404)
             throw new AppUpdateException("на GitHub пока нет ни одного релиза");
         if (!response.IsSuccessStatusCode)
             throw new AppUpdateException($"GitHub ответил {(int)response.StatusCode}");
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
-        var release = ParseRelease(doc.RootElement, repository);
+        var newest = PickNewest(doc.RootElement)
+                     ?? throw new AppUpdateException("на GitHub нет ни одного релиза программы для Windows");
+        var release = ParseRelease(newest, repository);
         return release.Version > current ? release : null;
+    }
+
+    /// <summary>
+    /// Самый новый релиз программы для Windows из списка: тег vX.Y.Z, не черновик и не предварительный.
+    /// Релизы других программ того же репозитория (tv-v…) и всё непонятное пропускаются.
+    /// </summary>
+    internal static JsonElement? PickNewest(JsonElement releases)
+    {
+        if (releases.ValueKind != JsonValueKind.Array)
+            return null;
+        JsonElement? best = null;
+        Version? bestVersion = null;
+        foreach (var r in releases.EnumerateArray())
+        {
+            var tag = r.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
+            if (!tag.StartsWith('v') || !VersionRegex().IsMatch(tag[1..]) || !Version.TryParse(tag[1..], out var version))
+                continue;
+            if (r.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True
+                || r.TryGetProperty("prerelease", out var p) && p.ValueKind == JsonValueKind.True)
+                continue;
+            if (bestVersion == null || version > bestVersion)
+                (best, bestVersion) = (r, version);
+        }
+        return best;
     }
 
     internal static AppRelease ParseRelease(JsonElement root, string repository)

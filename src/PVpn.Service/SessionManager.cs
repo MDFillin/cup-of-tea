@@ -102,17 +102,16 @@ internal sealed class SessionManager(CorePaths cores, ServiceLog log) : IHostedS
     private readonly object resumeLock = new();
 
     /// <summary>Подключение, прерванное падением службы (файл записан после загрузки Windows); после перезагрузки — null.</summary>
-    private static IpcRequest? LoadInterruptedSession()
+    internal static IpcRequest? LoadInterruptedSession(string? path = null)
     {
         try
         {
-            var file = ServicePaths.SessionFile;
+            var file = path ?? ServicePaths.SessionFile;
             if (!File.Exists(file))
                 return null;
             var written = File.GetLastWriteTimeUtc(file);
-            var boot = DateTime.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
             var request = ResumeStore.Load(file);
-            if (request != null && written > boot)
+            if (request != null && WrittenSinceBoot(written, DateTime.UtcNow, Environment.TickCount64))
                 return request;
             ResumeStore.Clear(file);
         }
@@ -121,6 +120,13 @@ internal sealed class SessionManager(CorePaths cores, ServiceLog log) : IHostedS
         }
         return null;
     }
+
+    /// <summary>
+    /// Файл записан уже после загрузки Windows: значит, упала служба, и подключение надо поднять. Записан до загрузки —
+    /// это прошлый сеанс Windows (выключение без отключения VPN): его решает «Защита до входа», а не этот файл.
+    /// </summary>
+    internal static bool WrittenSinceBoot(DateTime writtenUtc, DateTime nowUtc, long uptimeMs) =>
+        writtenUtc > nowUtc - TimeSpan.FromMilliseconds(uptimeMs);
 
     private void SaveSession(IpcRequest request)
     {

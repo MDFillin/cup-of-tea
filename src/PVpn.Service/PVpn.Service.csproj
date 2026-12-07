@@ -18,4 +18,8 @@
     <Using Include="PVpn.Core" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="PVpn.Core.Tests" />
+  </ItemGroup>
+
 </Project>

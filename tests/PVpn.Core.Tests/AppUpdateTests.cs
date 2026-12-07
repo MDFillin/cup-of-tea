@@ -64,7 +64,7 @@ public class AppUpdateTests
     {
         var setup = "MZ!!"u8.ToArray();
         var good = Convert.ToHexStringLower(SHA256.HashData(setup));
-        using var http = new HttpClient(new FakeGitHub(Release("0.6.0", "sha256:" + good), setup));
+        using var http = new HttpClient(new FakeGitHub("[" + Release("0.6.0", "sha256:" + good) + "]", setup));
         Assert.Null(await AppUpdater.CheckAsync(http, Repo, new Version(0, 6, 0)));
         var release = await AppUpdater.CheckAsync(http, Repo, new Version(0, 5, 0));
         Assert.NotNull(release);
@@ -83,6 +83,30 @@ public class AppUpdateTests
         {
             Directory.Delete(dir, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task IgnoresReleasesOfOtherAppsInTheSameRepository()
+    {
+        // Релиз для Android TV — самый свежий и «последний» на GitHub; черновик и предварительный — новее по номеру.
+        var tv = """{"tag_name":"tv-v0.2.0","prerelease":false,"assets":[]}""";
+        var draft = Release("0.9.9", "sha256:" + new string('a', 64)).Replace("\"prerelease\":false", "\"prerelease\":false,\"draft\":true");
+        var pre = Release("0.9.0", "sha256:" + new string('a', 64), prerelease: true);
+        var older = Release("0.8.2", "sha256:" + new string('a', 64));
+        var current = Release("0.8.3", "sha256:" + new string('a', 64));
+        var list = $"[{tv},{draft},{pre},{older},{current}]";
+
+        using (var doc = JsonDocument.Parse(list))
+            Assert.Equal("v0.8.3", AppUpdater.PickNewest(doc.RootElement)!.Value.GetProperty("tag_name").GetString());
+
+        using var http = new HttpClient(new FakeGitHub(list, []));
+        Assert.Equal(new Version(0, 8, 3), (await AppUpdater.CheckAsync(http, Repo, new Version(0, 8, 2)))!.Version);
+        Assert.Null(await AppUpdater.CheckAsync(http, Repo, new Version(0, 8, 3)));
+
+        // Одни релизы TV — понятная ошибка, а не «непонятная версия».
+        using var onlyTv = new HttpClient(new FakeGitHub($"[{tv}]", []));
+        var e = await Assert.ThrowsAsync<AppUpdateException>(() => AppUpdater.CheckAsync(onlyTv, Repo, new Version(0, 8, 2)));
+        Assert.Contains("для Windows", e.Message);
     }
 
     [Fact]

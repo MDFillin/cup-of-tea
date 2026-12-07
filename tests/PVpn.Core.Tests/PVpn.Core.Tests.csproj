@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PVpn.Core\PVpn.Core.csproj" />
+    <!-- Логика службы, которая не трогает систему: файлы подключения, решения после сбоя -->
+    <ProjectReference Include="..\..\src\PVpn.Service\PVpn.Service.csproj" />
   </ItemGroup>
 
 </Project>

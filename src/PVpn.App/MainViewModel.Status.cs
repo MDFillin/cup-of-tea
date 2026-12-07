@@ -152,6 +152,10 @@ public sealed partial class MainViewModel
             await RestartProxyAsync($"сеть сменилась: «{bound}» → «{current}»");
     }
 
+    /// <summary>Сколько опросов подряд служба может не ответить, прежде чем окно покажет, что она недоступна (~3 с).</summary>
+    private const int ServiceMissesToGiveUp = 3;
+    private int serviceMisses;
+
     private async Task PollServiceAsync()
     {
         var installed = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Services\{IpcConstants.ServiceName}") != null;
@@ -162,6 +166,10 @@ public sealed partial class MainViewModel
         }
         catch (Exception e) when (e is ServiceUnavailableException or IOException or TimeoutException or OperationCanceledException or System.ComponentModel.Win32Exception)
         {
+            // Служба занята (смена сервера, сеть) и один раз не ответила — это ещё не «отключено»: иначе окно на секунду
+            // показывало «Отключено · служба —» и всплывало ложное «VPN отключён». Состояние меняем после нескольких неудач подряд.
+            if (installed && ++serviceMisses < ServiceMissesToGiveUp)
+                return;
             ServiceVersion = "—";
             CanInstallService = !installed && File.Exists(InstallScript);
             ServiceNotice = installed
@@ -172,6 +180,7 @@ public sealed partial class MainViewModel
             return;
         }
 
+        serviceMisses = 0;
         ServiceNotice = null;
         CanInstallService = false;
         ServiceVersion = status.ServiceVersion;
