@@ -45,6 +45,9 @@ public sealed partial class MainViewModel
         foreach (var auto in BuildAutoItems())
             Profiles.Add(auto);
         SelectedProfile = Profiles.FirstOrDefault(p => p.Profile.Id == selectedId) ?? Profiles.FirstOrDefault();
+        OnPropertyChanged(nameof(ServerCount));
+        OnPropertyChanged(nameof(ProxyCount));
+        proxiesView?.Refresh();
         LoadSubscriptions();
         RefreshHomeGroup();
     }
@@ -293,7 +296,7 @@ public sealed partial class MainViewModel
     /// Серверы проверяются по несколько сразу: по одному подписка на 20 серверов проверялась бы минуты.
     /// </summary>
     [RelayCommand]
-    private Task CheckDelaysAsync() => CheckDelaysForAsync(Profiles.ToList());
+    private Task CheckDelaysAsync() => CheckDelaysForAsync(Profiles.Where(p => !p.IsProxy).ToList());
 
     /// <param name="items">Какие серверы проверить (на главной — только группу текущего).</param>
     private async Task CheckDelaysForAsync(List<ProfileItem> items)

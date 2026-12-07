@@ -10,7 +10,7 @@
              d:DataContext="{d:DesignInstance local:MainViewModel}">
     <!-- ───────── Настройки ───────── -->
     <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto"
-                  local:Motion.FadeInOnShow="True" Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=3}">
+                  local:Motion.FadeInOnShow="True" Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=4}">
         <Grid Margin="40,0,40,24">
             <!-- Список настроек -->
             <StackPanel local:Motion.FadeInOnShow="True" Visibility="{Binding SettingsPage, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=none}">

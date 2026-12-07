@@ -13,7 +13,7 @@ public sealed record ImportResult(IReadOnlyList<Profile> Profiles, IReadOnlyList
 /// <summary>Разбор ссылок vless:// и hy2:// (hysteria2:// — то же самое).</summary>
 public static partial class LinkParser
 {
-    [GeneratedRegex(@"(?<![a-z0-9])(?:vless|hy2|hysteria2|trojan|vmess|ss)://\S+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<![a-z0-9])(?:vless|hy2|hysteria2|trojan|vmess|ss|socks5|socks)://\S+", RegexOptions.IgnoreCase)]
     private static partial Regex LinkRegex();
 
     /// <summary>
@@ -62,6 +62,9 @@ public static partial class LinkParser
             "hy2" or "hysteria2" => ParseHysteria2(raw, link),
             "trojan" => ParseTrojan(raw, link),
             "ss" => ParseShadowsocks(link),
+            "socks5" or "socks" => ParseProxy(raw, link, ProxyScheme.Socks5),
+            "http" => ParseProxy(raw, link, ProxyScheme.Http),
+            "https" => ParseProxy(raw, link, ProxyScheme.Https),
             _ => throw new LinkParseException($"Неизвестный тип ссылки: {raw.Scheme}://"),
         };
     }
@@ -473,6 +476,227 @@ public static partial class LinkParser
     {
         var hex = value.Replace(":", "");
         return hex.Length == 64 && hex.All(Uri.IsHexDigit);
+    }
+
+    private static ProxyProfile ParseProxy(RawLink r, string link, ProxyScheme scheme)
+    {
+        string? user = null, pass = null;
+        if (!string.IsNullOrEmpty(r.UserInfo))
+        {
+            var info = r.UserInfo;
+            var colon = info.IndexOf(':');
+            if (colon < 0 && scheme == ProxyScheme.Socks5 && TryDecodeBase64(info, out var decoded) && decoded.Contains(':'))
+            {
+                info = decoded;
+                colon = info.IndexOf(':');
+            }
+            if (colon >= 0)
+            {
+                user = info[..colon];
+                pass = info[(colon + 1)..];
+            }
+            else
+            {
+                user = info;
+            }
+        }
+
+        string? sni = null, pin = null, verifyName = null;
+        if (scheme == ProxyScheme.Https)
+        {
+            sni = NullIfEmpty(r.Query.GetValueOrDefault("sni"));
+            verifyName = NullIfEmpty(r.Query.GetValueOrDefault("vcn"));
+            pin = NullIfEmpty(r.Query.GetValueOrDefault("pcs"));
+            if (pin != null && !IsSha256Hex(pin))
+                throw new LinkParseException("Неверный отпечаток сертификата (pcs): нужно 64 шестнадцатеричных символа");
+        }
+
+        return new ProxyProfile
+        {
+            Name = NameOrDefault(r),
+            Host = r.Host,
+            Port = r.Port,
+            SourceLink = link,
+            Scheme = scheme,
+            Username = NullIfEmpty(user),
+            Password = NullIfEmpty(pass),
+            Sni = sni,
+            PinSha256 = pin,
+            VerifyName = verifyName,
+        };
+    }
+
+    /// <summary>
+    /// Собирает ссылку прокси вида <c>socks5://user:pass@host:port#имя</c>. Используется формой добавления и
+    /// при импорте текстовых списков прокси без схемы.
+    /// </summary>
+    public static string BuildProxyLink(ProxyScheme scheme, string host, int port, string? username = null, string? password = null, string? name = null)
+    {
+        host = host.Trim().Trim('[', ']');
+        if (string.IsNullOrWhiteSpace(host))
+            throw new LinkParseException("Укажите адрес (хост) прокси");
+        if (port is < 1 or > 65535)
+            throw new LinkParseException($"Неверный порт «{port}» (нужно от 1 до 65535)");
+
+        var prefix = scheme switch
+        {
+            ProxyScheme.Socks5 => "socks5",
+            ProxyScheme.Https => "https",
+            _ => "http",
+        };
+        var sb = new StringBuilder(prefix).Append("://");
+        var hasUser = !string.IsNullOrEmpty(username);
+        var hasPass = !string.IsNullOrEmpty(password);
+        if (hasUser || hasPass)
+        {
+            sb.Append(Uri.EscapeDataString(username ?? ""));
+            if (hasPass)
+                sb.Append(':').Append(Uri.EscapeDataString(password!));
+            sb.Append('@');
+        }
+        if (host.Contains(':'))
+            sb.Append('[').Append(host).Append(']');
+        else
+            sb.Append(host);
+        sb.Append(':').Append(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (!string.IsNullOrWhiteSpace(name))
+            sb.Append('#').Append(Uri.EscapeDataString(name.Trim()));
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Разбирает список прокси (по одному в строке) для вкладки «Прокси».
+    /// Поддерживает полные ссылки (<c>socks5://</c>, <c>socks://</c>, <c>http://</c>, <c>https://</c>) и
+    /// популярные текстовые форматы без схемы: <c>host:port</c>, <c>host:port:user:pass</c>, <c>user:pass@host:port</c>.
+    /// </summary>
+    public static ImportResult ParseProxyLines(string text, ProxyScheme defaultScheme = ProxyScheme.Socks5)
+    {
+        var profiles = new List<Profile>();
+        var errors = new List<ImportError>();
+        var lines = text.Replace("\r\n", "\n").Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i].Trim();
+            if (line.Length == 0 || line.StartsWith('#'))
+                continue;
+            try
+            {
+                if (line.Contains("://", StringComparison.Ordinal))
+                {
+                    var parsed = Parse(line);
+                    if (parsed is not ProxyProfile)
+                        throw new LinkParseException("Это VPN-ссылка, добавьте её на вкладке «Серверы»");
+                    profiles.Add(parsed);
+                }
+                else
+                {
+                    profiles.Add(ParsePlainProxyLine(line, defaultScheme));
+                }
+            }
+            catch (LinkParseException e)
+            {
+                errors.Add(new ImportError(i + 1, e.Message));
+            }
+        }
+        return new ImportResult(profiles, errors);
+    }
+
+    private static ProxyProfile ParsePlainProxyLine(string line, ProxyScheme scheme)
+    {
+        string? name = null;
+        var hash = line.IndexOf('#');
+        if (hash >= 0)
+        {
+            name = line[(hash + 1)..].Trim();
+            line = line[..hash].Trim();
+        }
+
+        string host;
+        int port;
+        string? user = null, pass = null;
+
+        var at = line.LastIndexOf('@');
+        if (at >= 0)
+        {
+            // user:pass@host:port
+            var auth = line[..at];
+            var hostPort = line[(at + 1)..];
+            var c = auth.IndexOf(':');
+            if (c >= 0)
+            {
+                user = auth[..c];
+                pass = auth[(c + 1)..];
+            }
+            else
+            {
+                user = auth;
+            }
+            (host, port) = SplitHostPort(hostPort);
+        }
+        else if (line.StartsWith('['))
+        {
+            // [ipv6]:port или [ipv6]:port:user:pass
+            var close = line.IndexOf(']');
+            if (close < 0)
+                throw new LinkParseException("Неверный IPv6-адрес прокси");
+            host = line[1..close];
+            var tail = line[(close + 1)..];
+            if (!tail.StartsWith(':'))
+                throw new LinkParseException("Нет порта прокси");
+            var parts = tail[1..].Split(':', 3);
+            if (!int.TryParse(parts[0], out port) || port is < 1 or > 65535)
+                throw new LinkParseException($"Неверный порт «{parts[0]}»");
+            if (parts.Length >= 2)
+                user = parts[1];
+            if (parts.Length >= 3)
+                pass = parts[2];
+        }
+        else
+        {
+            // host:port или host:port:user:pass
+            var parts = line.Split(':', 4);
+            if (parts.Length < 2)
+                throw new LinkParseException("Нужен формат host:port, host:port:user:pass или ссылка socks5:// / http:// / https://");
+            host = parts[0].Trim();
+            if (string.IsNullOrWhiteSpace(host))
+                throw new LinkParseException("Нет адреса прокси");
+            if (!int.TryParse(parts[1], out port) || port is < 1 or > 65535)
+                throw new LinkParseException($"Неверный порт «{parts[1]}»");
+            if (parts.Length >= 3)
+                user = parts[2];
+            if (parts.Length >= 4)
+                pass = parts[3];
+        }
+
+        var link = BuildProxyLink(scheme, host, port, user, pass, name);
+        return (ProxyProfile)Parse(link);
+    }
+
+    private static (string Host, int Port) SplitHostPort(string hostPort)
+    {
+        hostPort = hostPort.Trim();
+        string host, portText;
+        if (hostPort.StartsWith('['))
+        {
+            var close = hostPort.IndexOf(']');
+            if (close < 0)
+                throw new LinkParseException("Неверный IPv6-адрес прокси");
+            host = hostPort[1..close];
+            portText = hostPort[(close + 1)..].TrimStart(':');
+        }
+        else
+        {
+            var colon = hostPort.LastIndexOf(':');
+            if (colon < 0)
+                throw new LinkParseException("Нет порта прокси");
+            host = hostPort[..colon].Trim();
+            portText = hostPort[(colon + 1)..].Trim();
+        }
+        if (string.IsNullOrWhiteSpace(host))
+            throw new LinkParseException("Нет адреса прокси");
+        if (!int.TryParse(portText, out var port) || port is < 1 or > 65535)
+            throw new LinkParseException($"Неверный порт «{portText}»");
+        return (host, port);
     }
 
     public static bool TryDecodeBase64(string text, out string decoded)

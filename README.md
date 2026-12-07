@@ -29,7 +29,8 @@ scripts\make-icons.ps1       # значки src\PVpn.App\Assets
 ## Возможности
 **Протоколы.** VLESS (raw/Vision, XHTTP, WS, gRPC, HTTPUpgrade; REALITY, TLS), Trojan, VMess (base64-JSON и обычная
 ссылка), Shadowsocks (SIP002, 2022, старый base64; без плагинов), Hysteria2 (salamander, диапазон портов `host:a-b`,
-`mport=`). `allowInsecure=1` — только с `pcs` (отпечаток сертификата), `vcn` — имя для проверки.
+`mport=`), прокси SOCKS5, HTTP и HTTPS (отдельная вкладка «Прокси»; ссылки `socks5://`, `socks://`, `http://`, `https://`
+и списки `host:port`, `host:port:user:pass`, `user:pass@host:port`). `allowInsecure=1` — только с `pcs` (отпечаток сертификата), `vcn` — имя для проверки.
 
 **Режимы.** TUN — через службу: sing-box TUN → SOCKS с паролем → xray, kill switch (WFP). Прокси — xray из программы,
 SOCKS/HTTP на 127.0.0.1 и системный прокси; восстанавливается при выходе и после сбоя. Портативная версия — только прокси,
@@ -138,6 +139,9 @@ cupoftea-cli svc cores [check|update|rollback]
 при подключённом TUN. Прежние сценарии для VirtualBox (`scripts\vm`) удалены — они остались в истории git.
 
 ## История версий
+- **0.8.5** — подключение через прокси SOCKS5, HTTP и HTTPS (`ProxyProfile`): отдельная вкладка «Прокси» с формой
+  добавления, импортом списков (`socks5://`, `http://`, `https://`, `host:port`, `host:port:user:pass`, `user:pass@host:port`),
+  поиском и пингом; работает в режимах TUN и системного прокси.
 - **0.8.4** — проверка обновлений берёт самый новый релиз `v<версия>` из списка релизов (релизы `tv-v…`, черновики
   и предварительные не мешают); интерфейс не мигает «Отключено» при кратковременной занятости службы (ждёт 3 опроса
   подряд); модульные тесты состояния службы (`ServiceStateTests`).

@@ -125,10 +125,19 @@
                             </ListBoxItem>
                             <ListBoxItem AutomationProperties.Name="Серверы">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Profiles.Count}" FontSize="13" FontWeight="Normal" Foreground="{StaticResource Text3}" VerticalAlignment="Center" />
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ServerCount}" FontSize="13" FontWeight="Normal" Foreground="{StaticResource Text3}" VerticalAlignment="Center" />
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Symbol="Earth24" Style="{StaticResource NavIcon}" />
                                         <TextBlock Text="Серверы" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </ListBoxItem>
+                            <ListBoxItem AutomationProperties.Name="Прокси">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ProxyCount}" FontSize="13" FontWeight="Normal" Foreground="{StaticResource Text3}" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="PlugConnected24" Style="{StaticResource NavIcon}" />
+                                        <TextBlock Text="Прокси" />
                                     </StackPanel>
                                 </DockPanel>
                             </ListBoxItem>
@@ -169,6 +178,10 @@
                     <!-- ───────── Серверы ───────── -->
                     
 <pages:ServersPage Grid.Row="1" />
+
+                    <!-- ───────── Прокси ───────── -->
+                    
+<pages:ProxiesPage Grid.Row="1" />
 
                     <!-- ───────── Маршруты (раздельное туннелирование) ───────── -->
                     

@@ -209,6 +209,7 @@ public static class XrayConfigBuilder
             StreamProfile sp => BuildStreamOutbound(sp, tag, bindInterface, addressOverride, viaFragment, bypass ?? BypassOptions.Default),
             ShadowsocksProfile ss => BuildShadowsocks(ss, tag, bindInterface, addressOverride),
             Hysteria2Profile h => BuildHysteria2(h, tag, bindInterface, addressOverride, bypass ?? BypassOptions.Default),
+            ProxyProfile px => BuildProxy(px, tag, bindInterface, addressOverride),
             _ => throw new ConfigException($"Неподдерживаемый профиль: {profile.GetType().Name}"),
         };
 
@@ -395,6 +396,50 @@ public static class XrayConfigBuilder
                     ["address"] = addressOverride ?? p.Host, ["port"] = p.Port, ["method"] = p.Method, ["password"] = p.Password,
                 }),
             },
+        };
+        if (stream.Count > 0)
+            outbound["streamSettings"] = stream;
+        return outbound;
+    }
+
+    /// <summary>Обычный прокси-сервер (SOCKS5, HTTP или HTTPS поверх TLS).</summary>
+    private static JsonObject BuildProxy(ProxyProfile p, string tag, string? bindInterface, string? addressOverride)
+    {
+        var server = new JsonObject
+        {
+            ["address"] = addressOverride ?? p.Host,
+            ["port"] = p.Port,
+        };
+        if (!string.IsNullOrEmpty(p.Username) || !string.IsNullOrEmpty(p.Password))
+        {
+            server["users"] = new JsonArray(new JsonObject
+            {
+                ["user"] = p.Username ?? "",
+                ["pass"] = p.Password ?? "",
+            });
+        }
+
+        var stream = new JsonObject();
+        if (p.Scheme == ProxyScheme.Https)
+        {
+            var tls = new JsonObject
+            {
+                ["serverName"] = p.Sni ?? p.Host,
+            };
+            if (!string.IsNullOrEmpty(p.PinSha256))
+                tls["pinnedPeerCertSha256"] = p.PinSha256;
+            if (!string.IsNullOrEmpty(p.VerifyName))
+                tls["verifyPeerCertByName"] = p.VerifyName;
+            stream["security"] = "tls";
+            stream["tlsSettings"] = tls;
+        }
+        AddSockopt(stream, bindInterface);
+
+        var outbound = new JsonObject
+        {
+            ["tag"] = tag,
+            ["protocol"] = p.Scheme == ProxyScheme.Socks5 ? "socks" : "http",
+            ["settings"] = new JsonObject { ["servers"] = new JsonArray(server) },
         };
         if (stream.Count > 0)
             outbound["streamSettings"] = stream;

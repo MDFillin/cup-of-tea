@@ -26,8 +26,8 @@ public static class AutoSelect
     /// <summary>Сколько серверов нужно для автовыбора.</summary>
     public const int MinServers = 2;
 
-    /// <summary>Серверы, которые могут войти в автовыбор: по ссылкам (у конфигов из подписки свои балансировщики).</summary>
-    public static bool CanJoin(Profile p) => p is not XrayConfigProfile;
+    /// <summary>Серверы, которые могут войти в автовыбор: по ссылкам (у конфигов из подписки свои балансировщики, прокси отдельно).</summary>
+    public static bool CanJoin(Profile p) => p is not XrayConfigProfile and not ProxyProfile;
 
     /// <summary>Постоянный Id автовыбора группы — чтобы выбор в списке переживал перезапуск.</summary>
     public static Guid IdFor(Guid? subscriptionId)

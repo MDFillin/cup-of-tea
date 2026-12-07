@@ -13,6 +13,9 @@ public sealed partial class ProfileItem(Profile profile, string? subscription = 
     /// <summary>Автовыбор из серверов группы по ссылкам (см. MainViewModel.Auto): всегда первый в группе.</summary>
     public bool IsAuto { get; } = isAuto;
 
+    /// <summary>Обычный прокси (SOCKS5/HTTP/HTTPS) — живёт на отдельной вкладке «Прокси».</summary>
+    public bool IsProxy => Profile is ProxyProfile;
+
     /// <summary>Для сортировки: автовыбор выше остальных серверов группы.</summary>
     public int SortTop => IsAuto ? 0 : 1;
 
@@ -22,17 +25,22 @@ public sealed partial class ProfileItem(Profile profile, string? subscription = 
         ? $"Лучший по пингу из {auto.ServerCount} серверов группы"
         : Profile is XrayConfigProfile { Description: { } d }
         ? $"{Profile.ProtocolLabel} · {Flags.Strip(d)}"
+        : Profile is ProxyProfile px
+        ? $"{px.ProtocolLabel} · {px.Host}:{px.Port}" + (!string.IsNullOrEmpty(px.Username) || !string.IsNullOrEmpty(px.Password) ? " · с авторизацией" : "")
         : $"{Profile.ProtocolLabel} · {Profile.Host}:{Profile.Port}";
 
     /// <summary>Имя как в подписке, с флагами (их рисует <see cref="FlagText"/> картинками).</summary>
     public string DisplayName => Profile.Name.Trim();
 
-    /// <summary>Группа в списке: имя подписки или «Свои» (добавленные вручную).</summary>
-    public string Group => subscription ?? "Свои";
+    /// <summary>Группа в списке: имя подписки, «Прокси» или «Свои» (добавленные вручную).</summary>
+    public string Group => Profile is ProxyProfile ? "Прокси" : (subscription ?? "Свои");
 
     /// <summary>Значок сервера: картинка флага из имени, а без флага — коротко протокол.</summary>
     public object Badge => (object?)FlagText.Image(Flags.FirstCountry(Profile.Name)) ?? Profile switch
     {
+        ProxyProfile { Scheme: ProxyScheme.Socks5 } => "S5",
+        ProxyProfile { Scheme: ProxyScheme.Https } => "HTTPS",
+        ProxyProfile { Scheme: ProxyScheme.Http } => "HTTP",
         Hysteria2Profile => "HY2",
         VlessProfile { Network: "xhttp" } => "XH",
         VlessProfile { Flow: "xtls-rprx-vision" } => "VIS",

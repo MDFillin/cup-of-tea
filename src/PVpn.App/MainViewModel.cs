@@ -52,7 +52,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public ObservableCollection<string> Warnings { get; } = [];
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DeleteProfileCommand), nameof(ShowQrCommand), nameof(EditProfileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteProfileCommand), nameof(ShowQrCommand), nameof(EditProfileCommand), nameof(CopyProxyLinkCommand))]
     private ProfileItem? selectedProfile;
 
     [ObservableProperty]

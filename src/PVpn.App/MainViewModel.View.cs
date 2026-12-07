@@ -9,9 +9,9 @@ namespace PVpn.App;
 /// <summary>Страницы окна и то, что показывает главная: таймер сеанса, скорость, текущий сервер.</summary>
 public sealed partial class MainViewModel
 {
-    public const int HomePage = 0, ServersPage = 1, RoutesPage = 2, SettingsPageIndex = 3, LogPage = 4;
+    public const int HomePage = 0, ServersPage = 1, ProxiesPage = 2, RoutesPage = 3, SettingsPageIndex = 4, LogPage = 5;
 
-    /// <summary>Открытая страница бокового меню (0 — главная … 4 — журнал).</summary>
+    /// <summary>Открытая страница бокового меню (0 — главная … 5 — журнал).</summary>
     [ObservableProperty] private int page;
 
     /// <summary>Открытая страница внутри настроек (dns, bypass, tun, trusted, subs, cores); null — список настроек.</summary>
@@ -97,6 +97,9 @@ public sealed partial class MainViewModel
 
     // ───────────── Серверы: группы по подпискам и поиск ─────────────
 
+    public int ServerCount => Profiles.Count(p => !p.IsProxy);
+    public int ProxyCount => Profiles.Count(p => p.IsProxy);
+
     private ICollectionView? profilesView;
 
     public ICollectionView ProfilesView
@@ -107,8 +110,9 @@ public sealed partial class MainViewModel
             {
                 profilesView = CollectionViewSource.GetDefaultView(Profiles);
                 profilesView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ProfileItem.Group)));
-                profilesView.Filter = o => string.IsNullOrWhiteSpace(ServerFilter) || o is ProfileItem p
-                    && (p.Name.Contains(ServerFilter.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                profilesView.Filter = o => o is ProfileItem p && !p.IsProxy
+                    && (string.IsNullOrWhiteSpace(ServerFilter)
+                        || p.Name.Contains(ServerFilter.Trim(), StringComparison.CurrentCultureIgnoreCase)
                         || p.Details.Contains(ServerFilter.Trim(), StringComparison.CurrentCultureIgnoreCase));
             }
             return profilesView;
@@ -147,7 +151,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void CollapseAllGroups()
     {
-        settings.CollapsedGroups = [.. Profiles.Select(p => p.Group).Distinct()];
+        settings.CollapsedGroups = [.. Profiles.Where(p => !p.IsProxy).Select(p => p.Group).Distinct()];
         SaveSettings();
         GroupsVersion++;
     }

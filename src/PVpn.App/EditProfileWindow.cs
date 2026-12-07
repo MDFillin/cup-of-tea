@@ -18,7 +18,7 @@ internal sealed class EditProfileWindow : Window
     public EditProfileWindow(Profile profile, bool fromSubscription)
     {
         original = profile;
-        Title = "Изменить сервер";
+        Title = profile is ProxyProfile ? "Изменить прокси" : "Изменить сервер";
         Width = 560;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
@@ -40,7 +40,12 @@ internal sealed class EditProfileWindow : Window
         var panel = new StackPanel { Margin = new Thickness(16) };
         panel.Children.Add(new TextBlock { Text = "Имя" });
         panel.Children.Add(nameBox);
-        panel.Children.Add(new TextBlock { Text = "Ссылка (vless:// или hy2://) — например, после смены ключа на сервере" });
+        panel.Children.Add(new TextBlock
+        {
+            Text = profile is ProxyProfile
+                ? "Ссылка (socks5://, http:// или https://)"
+                : "Ссылка (vless:// или hy2://) — например, после смены ключа на сервере",
+        });
         panel.Children.Add(linkBox);
         if (fromSubscription)
         {

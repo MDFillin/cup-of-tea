@@ -10,6 +10,7 @@ namespace PVpn.Core.Profiles;
 [JsonDerivedType(typeof(TrojanProfile), "trojan")]
 [JsonDerivedType(typeof(VmessProfile), "vmess")]
 [JsonDerivedType(typeof(ShadowsocksProfile), "shadowsocks")]
+[JsonDerivedType(typeof(ProxyProfile), "proxy")]
 public abstract record Profile
 {
     public Guid Id { get; init; } = Guid.NewGuid();
@@ -243,4 +244,30 @@ public sealed record XrayConfigProfile : Profile
     public override ServerTransport Transport => Udp ? ServerTransport.Udp : ServerTransport.Tcp;
 
     public override IReadOnlyList<string> Secrets => PVpn.Core.Config.ServerConfigs.SecretsOf(Config);
+}
+
+public enum ProxyScheme { Socks5, Http, Https }
+
+/// <summary>Обычный прокси-сервер (SOCKS5, HTTP или HTTPS): работает через исходящие socks/http в xray.</summary>
+public sealed record ProxyProfile : Profile
+{
+    public ProxyScheme Scheme { get; init; } = ProxyScheme.Socks5;
+    public string? Username { get; init; }
+    public string? Password { get; init; }
+
+    // Для HTTPS-прокси (TLS до прокси-сервера)
+    public string? Sni { get; init; }
+    public string? PinSha256 { get; init; }
+    public string? VerifyName { get; init; }
+
+    public override string ProtocolLabel => Scheme switch
+    {
+        ProxyScheme.Socks5 => "SOCKS5",
+        ProxyScheme.Https => "HTTPS",
+        _ => "HTTP",
+    };
+
+    public override ServerTransport Transport => ServerTransport.Tcp;
+
+    public override IReadOnlyList<string> Secrets => string.IsNullOrEmpty(Password) ? [] : [Password];
 }
