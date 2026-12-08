@@ -42,15 +42,17 @@ public partial class App : Application
         ApplicationThemeManager.Apply(ApplicationTheme.Dark);
 
         vm = new MainViewModel { SnapshotMode = snapshot != null };
-        // Снимок окна в нужном оформлении: --winter / --summer.
+        // Снимок окна в нужном оформлении: --winter / --summer, --palette <key>.
         if (snapshot != null && (e.Args.Contains("--winter") || e.Args.Contains("--summer")))
             vm.SeasonOverride = e.Args.Contains("--winter");
+        if (snapshot != null && ArgValue(e.Args, "--palette") is { } snapPalette)
+            vm.PaletteOverride = snapPalette;
         await vm.InitializeAsync();
         if (snapshot != null && e.Args.Contains("--home-servers"))
             vm.HomeServersOpen = true;
         // Оформление — до первого окна: стили читают цвета один раз, при создании.
-        ApplySeason();
-        vm.WinterModeChanged += ReopenWithSeason;
+        ApplyTheme();
+        vm.ThemeChanged += ReopenWithTheme;
 
         if (snapshot != null)
         {
@@ -197,29 +199,29 @@ public partial class App : Application
         if (window != null)
             return window;
         // Программа неделями живёт в трее: 1 декабря зимнее оформление появится в следующем открытом окне.
-        ApplySeason();
+        ApplyTheme();
         window = new MainWindow(vm!);
         MainWindow = window;
         window.HiddenToTray += OnHiddenToTray;
         return window;
     }
 
-    private void ApplySeason()
+    private void ApplyTheme()
     {
         if (vm == null)
             return;
-        Themes.Apply(this, vm.WantsWinter);
+        Themes.Apply(this, vm.WantsWinter, vm.ActivePalette);
         vm.IsWinter = Themes.Winter == true;
     }
 
-    /// <summary>Оформление сменили в настройках: окно открывается заново (на том же месте и той же странице).</summary>
-    private void ReopenWithSeason()
+    /// <summary>Оформление или палитру сменили в настройках: окно открывается заново (на том же месте и той же странице).</summary>
+    private void ReopenWithTheme()
     {
-        if (vm == null || exiting || Themes.Winter == vm.WantsWinter)
+        if (vm == null || exiting || (Themes.Winter == vm.WantsWinter && Themes.PaletteKey == vm.ActivePalette))
             return;
         if (window is not { } old)
         {
-            ApplySeason();
+            ApplyTheme();
             return;
         }
         var (left, top, width, height, maximized, visible) = (old.Left, old.Top, old.Width, old.Height, old.WindowState == WindowState.Maximized, old.IsVisible);

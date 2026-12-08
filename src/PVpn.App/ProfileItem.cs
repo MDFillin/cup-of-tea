@@ -69,7 +69,7 @@ public sealed partial class ProfileItem(Profile profile, string? subscription = 
     [NotifyPropertyChangedFor(nameof(DelayText))]
     private bool checking;
 
-    public string DelayText => Checking ? "проверяю…" : Delay switch
+    public string DelayText => Checking ? "пинг…" : Delay switch
     {
         null => "",
         { Ok: true } d => $"{d.Milliseconds} мс",
@@ -94,12 +94,14 @@ public static class StatusBrushes
     public static Brush Off { get; } = Freeze(0x8A, 0x93, 0xA6);
     public static Brush Busy { get; } = Freeze(0xF5, 0xB5, 0x44);
 
-    /// <summary>«Защищено» и хороший пинг: зелёный, зимой — ледяной (см. <see cref="Themes"/>).</summary>
+    /// <summary>«Защищено» и хороший пинг: цвет акцента текущей палитры (зимой — ледяной, см. <see cref="Themes"/>).</summary>
     public static Brush On { get; private set; } = Green;
     public static Brush Error { get; } = Freeze(0xF8, 0x71, 0x71);
 
     /// <summary>До создания окна: x:Static читает значения при загрузке разметки.</summary>
     public static void Apply(bool winter) => On = winter ? Ice : Green;
+
+    public static void Apply(Color accent) => On = Freeze(accent.R, accent.G, accent.B);
 
     private static Brush Freeze(byte r, byte g, byte b)
     {

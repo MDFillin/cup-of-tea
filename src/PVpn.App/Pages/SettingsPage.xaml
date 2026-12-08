@@ -11,7 +11,7 @@
     <!-- ───────── Настройки ───────── -->
     <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto"
                   local:Motion.FadeInOnShow="True" Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=4}">
-        <Grid Margin="40,0,40,24">
+        <Grid Margin="32,20,32,24">
             <!-- Список настроек -->
             <StackPanel local:Motion.FadeInOnShow="True" Visibility="{Binding SettingsPage, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=none}">
                 <TextBlock Text="Настройки" Style="{StaticResource H1}" />
@@ -190,6 +190,64 @@
                                 <TextBlock Text="Подключено, связь прервалась и восстановлена, ошибка — у часов, если окно The Cup of Tea не на переднем плане" Style="{StaticResource Sub}" />
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding Notifications}" AutomationProperties.Name="Уведомления" VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Style="{StaticResource Separator}" />
+                        <Grid Style="{StaticResource Row}" Margin="16,12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <ContentControl Style="{StaticResource IconBox}" VerticalAlignment="Top" Margin="0,2,0,0"><ui:SymbolIcon Symbol="Color24" FontSize="18" /></ContentControl>
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Цветовая палитра" Style="{StaticResource Title}" />
+                                <TextBlock Text="Акцент и оттенки тёмного интерфейса (зимой поверх ложится ледяная тема)." Style="{StaticResource Sub}" />
+                            </StackPanel>
+                            <ItemsControl Grid.Row="1" Grid.Column="1" Margin="14,10,0,0" ItemsSource="{Binding PaletteChoices}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type local:PaletteChoice}">
+                                        <Button Cursor="Hand" Margin="0,0,8,6" local:Motion.PressScale="0.96"
+                                                Command="{Binding DataContext.SelectPaletteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Key}" AutomationProperties.Name="{Binding Title}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Chip" CornerRadius="10" Padding="10,6" Background="{StaticResource Surface2}"
+                                                            BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Grid Width="18" Height="12" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                                <Ellipse Width="11" Height="11" HorizontalAlignment="Left" Fill="{Binding AccentBrush}" />
+                                                                <Ellipse Width="11" Height="11" HorizontalAlignment="Right" Fill="{Binding Accent2Brush}"
+                                                                         Stroke="{StaticResource Surface2}" StrokeThickness="1.5" />
+                                                            </Grid>
+                                                            <TextBlock x:Name="TitleText" Text="{Binding Title}" FontSize="12.5" Foreground="{StaticResource Text2}" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Chip" Property="Background" Value="{StaticResource Surface3}" />
+                                                            <Setter TargetName="TitleText" Property="Foreground" Value="{StaticResource Text1}" />
+                                                        </Trigger>
+                                                        <DataTrigger Value="True">
+                                                            <DataTrigger.Binding>
+                                                                <MultiBinding Converter="{x:Static local:EqualToBool.Instance}">
+                                                                    <Binding Path="Key" />
+                                                                    <Binding Path="DataContext.ActivePalette" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                                </MultiBinding>
+                                                            </DataTrigger.Binding>
+                                                            <Setter TargetName="Chip" Property="Background" Value="{StaticResource Surface3}" />
+                                                            <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                                            <Setter TargetName="TitleText" Property="Foreground" Value="{StaticResource Text1}" />
+                                                            <Setter TargetName="TitleText" Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </Grid>
                         <Border Style="{StaticResource Separator}" />
                         <Grid Style="{StaticResource Row}">

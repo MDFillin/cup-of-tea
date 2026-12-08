@@ -3,32 +3,34 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                     xmlns:local="clr-namespace:PVpn.App">
-    <FontFamily x:Key="Display">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="Display">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="Body">Segoe UI Variable Text, Segoe UI</FontFamily>
 
     <!-- ───── Текст ───── -->
     <Style x:Key="H1" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Display}" />
-        <Setter Property="FontSize" Value="30" />
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource Text1}" />
     </Style>
     <Style x:Key="Title" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{StaticResource Text1}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style x:Key="Sub" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="LineHeight" Value="18" />
         <Setter Property="Foreground" Value="{StaticResource Text2}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Margin" Value="0,2,0,0" />
     </Style>
     <Style x:Key="GroupTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource Text2}" />
-        <Setter Property="Margin" Value="4,22,0,8" />
+        <Setter Property="Margin" Value="4,18,0,6" />
     </Style>
     <!-- Заголовок группы серверов (подписки): щелчок сворачивает и разворачивает. DataContext — CollectionViewGroup. -->
     <Style x:Key="GroupHeader" TargetType="ToggleButton">
@@ -76,7 +78,10 @@
         <Setter Property="Background" Value="{StaticResource Surface}" />
         <Setter Property="BorderBrush" Value="{StaticResource Line}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <Style x:Key="BentoCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="16,14" />
     </Style>
     <Style x:Key="Separator" TargetType="Border">
         <Setter Property="Height" Value="1" />
@@ -146,7 +151,7 @@
         </Setter>
     </Style>
     <Style x:Key="RowValue" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{StaticResource Text2}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -168,20 +173,20 @@
     <!-- ───── Сегменты: «Весь трафик / Только прокси» и режимы раздельного туннелирования ───── -->
     <Style x:Key="Segment" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="local:Motion.PressScale" Value="0.96" />
+        <Setter Property="local:Motion.PressScale" Value="0.97" />
         <Setter Property="Foreground" Value="{StaticResource Text2}" />
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Root" CornerRadius="8" Padding="18,8" Background="Transparent">
+                    <Border x:Name="Root" CornerRadius="7" Padding="10,6" Background="Transparent">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface3}" />
                             <Setter Property="Foreground" Value="{StaticResource Text1}" />
-                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="FontWeight" Value="Medium" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -199,9 +204,9 @@
         </Setter>
     </Style>
     <Style x:Key="SegmentBox" TargetType="Border">
-        <Setter Property="CornerRadius" Value="11" />
-        <Setter Property="Padding" Value="4" />
-        <Setter Property="Background" Value="{StaticResource Surface}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="Background" Value="{StaticResource Bg}" />
         <Setter Property="BorderBrush" Value="{StaticResource Line}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
@@ -251,6 +256,46 @@
         </Style.Triggers>
     </Style>
 
+    <!-- ───── Верхнее меню (капсулы) ───── -->
+    <Style x:Key="TopNavItem" TargetType="ListBoxItem">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="local:Motion.PressScale" Value="0.97" />
+        <Setter Property="Foreground" Value="{StaticResource Text2}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Root" Height="28" CornerRadius="7" Padding="11,0" Margin="1,0" Background="Transparent">
+                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2}" />
+                            <Setter Property="Foreground" Value="{StaticResource Text1}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface3}" />
+                            <Setter Property="Foreground" Value="{StaticResource Accent}" />
+                            <Setter Property="FontWeight" Value="Medium" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="TopNavIcon" TargetType="ui:SymbolIcon">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Margin" Value="0,0,5,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Accent}" />
+                <Setter Property="Filled" Value="True" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- ───── Плитки с цифрами на главной ───── -->
     <Style x:Key="StatLabel" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
@@ -263,6 +308,7 @@
         <Setter Property="FontSize" Value="22" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource Text1}" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="Margin" Value="0,8,0,0" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>

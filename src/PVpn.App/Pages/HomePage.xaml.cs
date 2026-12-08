@@ -28,19 +28,10 @@ public partial class HomePage : UserControl
         };
     }
 
-    private MainViewModel Vm => (MainViewModel)DataContext;
-
     private void OnCelebrate()
     {
         if (Snow.IsVisible)
             Snow.Burst(new Point(Snow.ActualWidth / 2, Snow.ActualHeight * 0.4), 60);
-    }
-
-    /// <summary>Щелчок мимо выдвижной панели серверов закрывает её (и больше ничего не делает).</summary>
-    private void SheetBackdrop_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        Vm.CloseHomeServersCommand.Execute(null);
-        e.Handled = true;
     }
 
     /// <summary>Зимой щелчок по пустому месту главной — снежок.</summary>

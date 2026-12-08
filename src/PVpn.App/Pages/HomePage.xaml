@@ -7,31 +7,27 @@
              xmlns:local="clr-namespace:PVpn.App"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
-    <UserControl.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding CloseHomeServersCommand}" />
-    </UserControl.InputBindings>
     <UserControl.Resources>
-        <!-- Строка сервера в выдвижной панели: щелчок — выбрать или переключиться; текущий подсвечен полоской -->
+        <!-- Лёгкая 1-строчная строка сервера, как в макете -->
         <Style x:Key="SheetRow" TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="local:Motion.PressScale" Value="0.985" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Root" Background="Transparent" CornerRadius="9" Padding="12,6">
-                            <Grid>
-                                <Rectangle x:Name="Bar" Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource Accent}"
-                                           HorizontalAlignment="Left" Margin="-10,0,0,0" Visibility="Collapsed" />
-                                <ContentPresenter />
-                            </Grid>
+                        <Border x:Name="Root" Height="34" CornerRadius="9" Padding="10,0"
+                                Background="{StaticResource Side}" BorderBrush="Transparent" BorderThickness="1">
+                            <ContentPresenter VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Line}" />
                                 <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Line}" />
                                 <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2}" />
                             </Trigger>
                             <DataTrigger Value="True">
@@ -41,437 +37,541 @@
                                         <Binding Path="DataContext.CurrentServer" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                                     </MultiBinding>
                                 </DataTrigger.Binding>
-                                <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2}" />
-                                <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource AccentSoft}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource AccentBorder}" />
                             </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-    </UserControl.Resources>
-    <!-- ───────── Главная ───────── -->
-    <!-- Фон прозрачный, а не пустой: зимой щелчок по пустому месту бросает снежок (пасхалка) -->
-    <Grid x:Name="Root" Background="Transparent" MouseLeftButtonDown="Root_MouseLeftButtonDown"
-          local:Motion.FadeInOnShow="True" Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=0}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="40" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
 
-        <!-- Зимой — редкий снег за всем содержимым -->
-        <local:Snowfall x:Name="Snow" Grid.RowSpan="3" Visibility="{Binding IsWinter, Converter={StaticResource BoolToVisibility}}" />
-
-        <!-- Мягкое свечение цвета состояния за кнопкой -->
-        <Ellipse Grid.RowSpan="3" Width="640" Height="520" VerticalAlignment="Top" Margin="0,-40,0,0" IsHitTestVisible="False"
-                 Fill="{Binding StateBrush}" local:Motion.FadeOnChange="{Binding State}">
-            <Ellipse.OpacityMask>
-                <RadialGradientBrush>
-                    <GradientStop Color="#22FFFFFF" Offset="0" />
-                    <GradientStop Color="#00FFFFFF" Offset="1" />
-                </RadialGradientBrush>
-            </Ellipse.OpacityMask>
-            <Ellipse.Style>
-                <Style TargetType="Ellipse">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding State}" Value="Off"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Ellipse.Style>
-        </Ellipse>
-
-        <!-- Объявление панели подписки (announce) -->
-        <Border Grid.Row="0" Grid.RowSpan="2" VerticalAlignment="Top" HorizontalAlignment="Center" MaxWidth="640" Margin="40,48,40,0"
-                Style="{StaticResource Card}" Padding="16,10" BorderBrush="{StaticResource AccentGradient}" BorderThickness="1"
-                Visibility="{Binding AnnounceText, Converter={x:Static local:EmptyToCollapsed.Instance}}">
-            <DockPanel>
-                <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="6" VerticalAlignment="Top"
-                           ToolTip="Скрыть" AutomationProperties.Name="Скрыть объявление" Command="{Binding DismissAnnounceCommand}" />
-                <ui:Button DockPanel.Dock="Right" Content="Подробнее" Appearance="Transparent" Margin="8,0,4,0" VerticalAlignment="Center"
-                           Command="{Binding OpenLinkCommand}" CommandParameter="{Binding AnnounceUrl}"
-                           Visibility="{Binding AnnounceUrl, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-                <ui:SymbolIcon Symbol="Megaphone24" FontSize="20" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                <TextBlock Text="{Binding AnnounceText}" TextWrapping="Wrap" VerticalAlignment="Center" MaxHeight="100" TextTrimming="CharacterEllipsis" />
-            </DockPanel>
-        </Border>
-
-        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40,0">
-            <!-- Новогоднее поздравление (30 декабря – 8 января) -->
-            <TextBlock Text="{Binding HolidayGreeting}" HorizontalAlignment="Center" Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold"
-                       Foreground="{StaticResource Accent}" Visibility="{Binding HolidayGreeting, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-            <!-- Плашка состояния -->
-            <Grid HorizontalAlignment="Center" local:Motion.FadeOnChange="{Binding State}">
-                <Border CornerRadius="14" Background="{Binding StateBrush}" Opacity="0.14" />
-                <StackPanel Orientation="Horizontal" Margin="12,5">
-                    <Ellipse Width="8" Height="8" Fill="{Binding StateBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding StateLabel}" FontWeight="SemiBold" Foreground="{Binding StateBrush}" Margin="8,0,0,0" />
-                </StackPanel>
-            </Grid>
-            <TextBlock Text="{Binding BigStatus}" local:Motion.FadeOnChange="{Binding State}" FontFamily="{StaticResource Display}" FontSize="42" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,6,0,0" />
-            <TextBlock Text="{Binding StatusDetail}" Foreground="{StaticResource Text2}" HorizontalAlignment="Center" TextAlignment="Center"
-                       TextWrapping="Wrap" MaxWidth="560"
-                       Visibility="{Binding StatusDetail, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-
-            <!-- Кнопка питания: цвет — по состоянию. Заливки лежат друг над другом и плавно сменяются;
-                 при подключении крутится дуга, при успешном подключении расходится волна. -->
-            <Button x:Name="PowerButton" Command="{Binding ToggleConnectCommand}" Margin="0,14,0,10" Cursor="Hand" HorizontalAlignment="Center"
-                    AutomationProperties.Name="{Binding ConnectButtonText}" local:Motion.PressScale="0.94">
-                <Button.Template>
+        <!-- Текстовая кнопка-ссылка без рамки -->
+        <Style x:Key="GhostLink" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{StaticResource Accent}" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Template">
+                <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid x:Name="Root" Width="210" Height="210" Background="Transparent">
-                            <Ellipse x:Name="Ripple" Stroke="{StaticResource Accent}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                                <Ellipse.RenderTransform><ScaleTransform /></Ellipse.RenderTransform>
-                            </Ellipse>
-                            <Ellipse x:Name="Ring1" Stroke="{StaticResource Line}" StrokeThickness="1" />
-                            <Ellipse x:Name="Ring2" Margin="16" Stroke="{StaticResource Line}" StrokeThickness="1.5" />
-                            <Ellipse x:Name="Spinner" Margin="16" Stroke="#F5B544" StrokeThickness="2.5" StrokeDashArray="18 60" StrokeDashCap="Round"
-                                     Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                                <Ellipse.RenderTransform><RotateTransform /></Ellipse.RenderTransform>
-                            </Ellipse>
-                            <Ellipse x:Name="Disc" Margin="32" Fill="{StaticResource HeroOff}" Effect="{StaticResource HeroOffGlow}" />
-                            <Ellipse x:Name="DiscOn" Margin="32" Fill="{StaticResource HeroOn}" Effect="{StaticResource HeroOnGlow}" Opacity="0" />
-                            <Ellipse x:Name="DiscBusy" Margin="32" Fill="{StaticResource HeroBusy}" Effect="{StaticResource HeroBusyGlow}" Opacity="0" />
-                            <Ellipse x:Name="DiscError" Margin="32" Fill="{StaticResource HeroError}" Effect="{StaticResource HeroErrorGlow}" Opacity="0" />
-                            <ui:SymbolIcon x:Name="Icon" Symbol="Power24" FontSize="58" Foreground="{StaticResource Text1}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
+                        <Border Background="Transparent" Padding="4,2">
+                            <ContentPresenter />
+                        </Border>
                         <ControlTemplate.Triggers>
-                            <DataTrigger Binding="{Binding State}" Value="On">
-                                <Setter TargetName="Ring1" Property="Stroke" Value="{StaticResource RingOn1}" />
-                                <Setter TargetName="Ring2" Property="Stroke" Value="{StaticResource RingOn2}" />
-                                <Setter TargetName="Icon" Property="Foreground" Value="{StaticResource OnAccent}" />
-                                <DataTrigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="DiscOn" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3" />
-                                            <DoubleAnimation Storyboard.TargetName="Ripple" Storyboard.TargetProperty="Opacity" From="0.7" To="0" Duration="0:0:0.7" />
-                                            <DoubleAnimation Storyboard.TargetName="Ripple" Storyboard.TargetProperty="RenderTransform.ScaleX" From="0.8" To="1.35" Duration="0:0:0.7">
-                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                                            </DoubleAnimation>
-                                            <DoubleAnimation Storyboard.TargetName="Ripple" Storyboard.TargetProperty="RenderTransform.ScaleY" From="0.8" To="1.35" Duration="0:0:0.7">
-                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                                            </DoubleAnimation>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.EnterActions>
-                                <DataTrigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="DiscOn" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.ExitActions>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding State}" Value="Busy">
-                                <Setter TargetName="Ring1" Property="Stroke" Value="#33F5B544" />
-                                <Setter TargetName="Ring2" Property="Stroke" Value="#22F5B544" />
-                                <Setter TargetName="Icon" Property="Foreground" Value="{StaticResource OnAccent}" />
-                                <DataTrigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="DiscBusy" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3" />
-                                            <DoubleAnimation Storyboard.TargetName="Spinner" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                    <!-- Дуга крутится только пока идёт подключение или отключение -->
-                                    <BeginStoryboard x:Name="Spin">
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Spinner" Storyboard.TargetProperty="RenderTransform.Angle"
-                                                             From="0" To="360" Duration="0:0:1.1" RepeatBehavior="Forever" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.EnterActions>
-                                <DataTrigger.ExitActions>
-                                    <StopStoryboard BeginStoryboardName="Spin" />
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="DiscBusy" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3" />
-                                            <DoubleAnimation Storyboard.TargetName="Spinner" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.ExitActions>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding State}" Value="Error">
-                                <Setter TargetName="Ring1" Property="Stroke" Value="#33F87171" />
-                                <Setter TargetName="Ring2" Property="Stroke" Value="#55F87171" />
-                                <Setter TargetName="Icon" Property="Foreground" Value="{StaticResource OnAccent}" />
-                                <DataTrigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="DiscError" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.EnterActions>
-                                <DataTrigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="DiscError" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.ExitActions>
-                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Ring1" Property="StrokeThickness" Value="2" />
+                                <Setter Property="Opacity" Value="0.75" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Root" Property="Opacity" Value="0.5" />
+                                <Setter Property="Opacity" Value="0.4" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
-                </Button.Template>
-            </Button>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
 
-            <!-- Режим -->
-            <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Center">
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton Style="{StaticResource Segment}" GroupName="Mode" IsChecked="{Binding IsTunMode}" IsEnabled="{Binding CanChangeMode}"
-                                 AutomationProperties.Name="Весь трафик (TUN)" ToolTip="Весь трафик компьютера идёт через VPN (нужна служба The Cup of Tea)">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Globe24" FontSize="16" />
-                            <TextBlock Text="Весь трафик (TUN)" Margin="8,0,0,0" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Style="{StaticResource Segment}" GroupName="Mode" IsChecked="{Binding IsProxyMode}" IsEnabled="{Binding CanChangeMode}"
-                                 AutomationProperties.Name="Только прокси" ToolTip="Через VPN идут только программы, которые используют системный прокси">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Window24" FontSize="16" />
-                            <TextBlock Text="Только прокси" Margin="8,0,0,0" />
-                        </StackPanel>
-                    </RadioButton>
-                </StackPanel>
-            </Border>
+    <!-- ───────── Главная (Bento Command Center 1:1) ───────── -->
+    <!-- Фон прозрачный: зимой щелчок по пустому месту бросает снежок (пасхалка) -->
+    <Grid x:Name="Root" Background="Transparent" MouseLeftButtonDown="Root_MouseLeftButtonDown"
+          local:Motion.FadeInOnShow="True" Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=0}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-            <ui:Button Content="Войти в сеть (гостиница, кафе)" Icon="{ui:SymbolIcon Globe24}" Margin="0,14,0,0" HorizontalAlignment="Center"
-                       Appearance="Primary" Command="{Binding LoginToNetworkCommand}"
-                       Visibility="{Binding ShowNetworkLogin, Converter={StaticResource BoolToVisibility}}"
-                       ToolTip="Сеть со страницей входа: VPN отключится, откроется страница входа, после входа VPN подключится сам" />
-            <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,10,0,0" MaxWidth="560">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <DockPanel HorizontalAlignment="Center">
-                            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss16}" Appearance="Transparent" Padding="4" Margin="6,0,0,0" VerticalAlignment="Center"
-                                       Command="{Binding DataContext.DismissWarningCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                       CommandParameter="{Binding}" ToolTip="Скрыть" AutomationProperties.Name="Скрыть предупреждение" />
-                            <TextBlock Text="{Binding StringFormat=⚠ {0}}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Foreground="{x:Static local:StatusBrushes.Busy}" />
-                        </DockPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <!-- Сторонний антивирус может тормозить VPN (MainViewModel.Antivirus) -->
-            <Border Margin="0,10,0,0" MaxWidth="560" Padding="14,10" CornerRadius="10" Background="{StaticResource Surface2}"
-                    Visibility="{Binding AntivirusHint, Converter={x:Static local:EmptyToCollapsed.Instance}}">
-                <StackPanel>
-                    <TextBlock Text="{Binding AntivirusHint}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Text2}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <ui:Button Content="Открыть папку ядер" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenCoresFolderCommand}" Padding="10,5" />
-                        <ui:Button Content="Понятно, скрыть" Appearance="Transparent" Command="{Binding DismissAntivirusHintCommand}" Margin="8,0,0,0" Padding="10,5" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-            <StackPanel Margin="0,4,0,0" MaxWidth="560" Visibility="{Binding IsTunMode, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="{Binding ServiceNotice}" TextWrapping="Wrap" TextAlignment="Center" FontSize="13" Foreground="{x:Static local:StatusBrushes.Busy}"
-                           Visibility="{Binding ServiceNotice, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-                <ui:Button Content="Установить службу" Icon="{ui:SymbolIcon Shield24}" Margin="0,8,0,0" HorizontalAlignment="Center"
-                           Command="{Binding InstallServiceCommand}"
-                           Visibility="{Binding CanInstallService, Converter={StaticResource BoolToVisibility}}" />
-            </StackPanel>
-        </StackPanel>
+        <!-- Зимой — редкий снег за всем содержимым -->
+        <local:Snowfall x:Name="Snow" Grid.RowSpan="2" Visibility="{Binding IsWinter, Converter={StaticResource BoolToVisibility}}" />
 
-        <!-- ── Выдвижная панель: серверы подписки текущего сервера. Щелчок мимо или Esc — закрыть. ── -->
-        <Border Grid.RowSpan="3" Background="Transparent" MouseLeftButtonDown="SheetBackdrop_MouseLeftButtonDown"
-                Visibility="{Binding HomeServersOpen, Converter={StaticResource BoolToVisibility}}" />
-        <Grid Grid.Row="1" VerticalAlignment="Bottom" Margin="40,0,40,8" MaxHeight="360" local:Motion.IsOpen="{Binding HomeServersOpen}">
-        <!-- Тень — отдельным слоем: эффект на самой карточке размыл бы текст -->
-        <Border Style="{StaticResource Card}">
-            <Border.Effect>
-                <DropShadowEffect Color="#000000" BlurRadius="32" ShadowDepth="6" Opacity="0.5" />
-            </Border.Effect>
-        </Border>
-        <Border Style="{StaticResource Card}" Padding="6,6,6,4">
+        <!-- Объявление панели подписки (announce) -->
+        <Border Grid.Row="0" Margin="20,14,20,0" Style="{StaticResource Card}" Padding="14,8"
+                BorderBrush="{StaticResource AccentBorder}" BorderThickness="1"
+                Visibility="{Binding AnnounceText, Converter={x:Static local:EmptyToCollapsed.Instance}}">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Top" Margin="10,4,2,8">
-                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Transparent" BorderThickness="0" Padding="7" VerticalAlignment="Center"
-                               Command="{Binding UpdateCurrentSubscriptionCommand}" ToolTip="Обновить подписку: новые серверы, трафик и срок"
-                               AutomationProperties.Name="Обновить подписку"
-                               Visibility="{Binding CurrentSubscription, Converter={x:Static local:NullToCollapsed.Instance}}" />
-                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Pulse24}" Appearance="Transparent" BorderThickness="0" Padding="7" Margin="0,0,2,0" VerticalAlignment="Center"
-                               Command="{Binding PingCurrentGroupCommand}" ToolTip="Проверить задержку серверов этой группы"
-                               AutomationProperties.Name="Пинг серверов группы" />
-                    <StackPanel VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock local:FlagText.Text="{Binding CurrentGroup}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="460" />
-                            <Border CornerRadius="8" Background="{StaticResource Surface3}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding CurrentGroupCount}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Text2}" />
-                            </Border>
-                        </StackPanel>
-                        <TextBlock Text="{Binding CurrentSubscription.Summary}" FontSize="12" Foreground="{StaticResource Text3}" Margin="0,2,0,0"
-                                   TextTrimming="CharacterEllipsis" Visibility="{Binding CurrentSubscription, Converter={x:Static local:NullToCollapsed.Instance}}" />
-                    </StackPanel>
-                </DockPanel>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
-                    <ItemsControl ItemsSource="{Binding GroupServers}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type local:ProfileItem}">
-                                <Button Style="{StaticResource SheetRow}" ToolTip="{Binding Profile.Name}" AutomationProperties.Name="{Binding Name}"
-                                        Command="{Binding DataContext.PickServerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <ContentControl Style="{StaticResource Badge}" Content="{Binding Badge}">
-                                            <ContentControl.LayoutTransform><ScaleTransform ScaleX="0.8" ScaleY="0.8" /></ContentControl.LayoutTransform>
-                                        </ContentControl>
-                                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock local:FlagText.Text="{Binding DisplayName}" Style="{StaticResource Title}" FontSize="14" />
-                                            <TextBlock Text="{Binding Details}" FontSize="12" Foreground="{StaticResource Text3}" TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="2" Text="{Binding DelayText}" Foreground="{Binding DelayBrush}" FontSize="13" FontWeight="SemiBold"
-                                                   VerticalAlignment="Center" Margin="12,0,2,0" />
-                                    </Grid>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="5" VerticalAlignment="Center"
+                           ToolTip="Скрыть" AutomationProperties.Name="Скрыть объявление" Command="{Binding DismissAnnounceCommand}" />
+                <ui:Button DockPanel.Dock="Right" Content="Подробнее" Appearance="Transparent" Margin="8,0,4,0" VerticalAlignment="Center" FontSize="12"
+                           Command="{Binding OpenLinkCommand}" CommandParameter="{Binding AnnounceUrl}"
+                           Visibility="{Binding AnnounceUrl, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                <ui:SymbolIcon Symbol="Megaphone24" FontSize="16" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock Text="{Binding AnnounceText}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" MaxHeight="72" TextTrimming="CharacterEllipsis" />
             </DockPanel>
         </Border>
-        </Grid>
 
-        <!-- Сервер и цифры -->
-        <StackPanel Grid.Row="2" Margin="40,0,40,24">
-            <Border Style="{StaticResource Card}" Padding="16,14" DataContext="{Binding CurrentServer}"
-                    Visibility="{Binding Converter={x:Static local:NullToCollapsed.Instance}}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <ContentControl Style="{StaticResource Badge}" Content="{Binding Badge}" />
-                    <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
-                        <TextBlock local:FlagText.Text="{Binding DisplayName}" Style="{StaticResource Title}" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding Details}" Style="{StaticResource Sub}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <!-- Задержка: при подключении — от службы, иначе из последней проверки -->
-                    <TextBlock Grid.Column="2" Text="{Binding DelayText}" FontSize="15" FontWeight="SemiBold" Foreground="{Binding DelayBrush}"
-                               VerticalAlignment="Center" Margin="0,0,20,0">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding DataContext.State, RelativeSource={RelativeSource AncestorType=Window}}" Value="On">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0"
-                                DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding State}" Value="On">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
-                        <Ellipse Width="8" Height="8" Fill="{x:Static local:StatusBrushes.On}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding DelayText}" FontSize="15" FontWeight="SemiBold" Foreground="{x:Static local:StatusBrushes.On}" Margin="8,0,0,0" />
-                    </StackPanel>
-                    <!-- Серверы этой же подписки — прямо здесь, в выдвижной панели -->
-                    <ui:Button Grid.Column="3" Appearance="Transparent" BorderThickness="0" Padding="10,6" Margin="0,0,6,0" VerticalAlignment="Center"
-                               DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
-                               Command="{Binding ToggleHomeServersCommand}" AutomationProperties.Name="Серверы подписки"
-                               ToolTip="{Binding CurrentGroup}" ToolTipService.InitialShowDelay="600">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding CurrentGroupCount}" Foreground="{StaticResource Text2}" FontSize="13" VerticalAlignment="Center" />
-                            <ui:SymbolIcon FontSize="16" Margin="6,0,0,0" Foreground="{StaticResource Text2}" VerticalAlignment="Center">
-                                <ui:SymbolIcon.Style>
-                                    <Style TargetType="ui:SymbolIcon">
-                                        <Setter Property="Symbol" Value="ChevronUp24" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HomeServersOpen}" Value="True">
-                                                <Setter Property="Symbol" Value="ChevronDown24" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ui:SymbolIcon.Style>
-                            </ui:SymbolIcon>
-                        </StackPanel>
-                    </ui:Button>
-                    <ui:Button Grid.Column="4" Content="Сменить" VerticalAlignment="Center"
-                               Command="{Binding DataContext.GoToCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="1"
-                               ToolTip="Список серверов" />
-                </Grid>
-            </Border>
+        <!-- 3-колоночная Bento-сетка (5 : 4.2 : 3) -->
+        <Grid Grid.Row="1" Margin="20,14,20,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="4.2*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="3*" />
+            </Grid.ColumnDefinitions>
 
-            <UniformGrid Columns="4" local:Motion.FadeInOnShow="True" Margin="-6,12,-6,0">
-                <UniformGrid.Style>
-                    <Style TargetType="UniformGrid">
-                        <Setter Property="Visibility" Value="Collapsed" />
+            <!-- ═════════ Колонка 1: Hero-карточка подключения ═════════ -->
+            <Border Grid.Column="0" CornerRadius="16" Padding="20,18" Background="{StaticResource HeroCardBg}" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding State}" Value="On">
-                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="BorderBrush" Value="{StaticResource AccentBorder}" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </UniformGrid.Style>
-                <Border Style="{StaticResource Card}" Padding="16,12" Margin="6,0">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="ArrowDown24" FontSize="16" Foreground="{StaticResource Accent}" />
-                            <TextBlock Text="Загрузка" Style="{StaticResource StatLabel}" />
+                </Border.Style>
+                <DockPanel>
+                    <!-- Верхняя строка: компактная плашка состояния + тихий таймер справа -->
+                    <DockPanel DockPanel.Dock="Top">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding SessionTime}" FontSize="11.5" Foreground="{StaticResource Text3}"
+                                   Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"
+                                   Visibility="{Binding SessionTime, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border CornerRadius="11" Padding="9,4" local:Motion.FadeOnChange="{Binding State}">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{StaticResource Surface2}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding State}" Value="On">
+                                                <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="6" Height="6" Fill="{Binding StateBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding StateLabel}" FontSize="11.5" FontWeight="Medium" Foreground="{Binding StateBrush}" Margin="6,0,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{Binding HolidayGreeting}" Margin="10,0,0,0" FontSize="11.5" FontWeight="Medium"
+                                       Foreground="{StaticResource Accent}" VerticalAlignment="Center"
+                                       Visibility="{Binding HolidayGreeting, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
                         </StackPanel>
-                        <TextBlock Style="{StaticResource StatValue}">
-                            <Run Text="{Binding DownSpeed, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=value}" /><Run
-                                 Text="{Binding DownSpeed, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=unit}" FontSize="14" FontWeight="Normal" Foreground="{StaticResource Text2}" />
+                    </DockPanel>
+
+                    <!-- Низ карточки: кнопка подключения + переключатель режима + предупреждения -->
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                        <!-- Спокойная кнопка «Отключить» при On; чёткий акцент на «Подключить» при Off -->
+                        <Button x:Name="PowerButton" Command="{Binding ToggleConnectCommand}" Cursor="Hand"
+                                HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding ConnectButtonText}" local:Motion.PressScale="0.98">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Grid x:Name="Root" Height="42">
+                                        <Border x:Name="BgOff" CornerRadius="10" Background="{StaticResource AccentGradient}" />
+                                        <Border x:Name="BgOn" CornerRadius="10" Background="{StaticResource Surface3}"
+                                                BorderBrush="{StaticResource Line}" BorderThickness="1" Opacity="0" />
+                                        <Border x:Name="BgBusy" CornerRadius="10" Background="{StaticResource HeroBusy}" Opacity="0" />
+                                        <Border x:Name="BgError" CornerRadius="10" Background="{StaticResource HeroError}" Opacity="0" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Ellipse x:Name="Spinner" Width="14" Height="14" Stroke="{StaticResource OnAccent}" StrokeThickness="2"
+                                                     StrokeDashArray="8 14" StrokeDashCap="Round" Margin="0,0,8,0"
+                                                     Visibility="Collapsed" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                                                <Ellipse.RenderTransform><RotateTransform /></Ellipse.RenderTransform>
+                                            </Ellipse>
+                                            <TextBlock x:Name="Label" Text="{Binding ConnectButtonText}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource OnAccent}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding State}" Value="On">
+                                            <Setter TargetName="Label" Property="Foreground" Value="{StaticResource Text1}" />
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="BgOn" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="BgOn" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding State}" Value="Busy">
+                                            <Setter TargetName="Spinner" Property="Visibility" Value="Visible" />
+                                            <Setter TargetName="Label" Property="Foreground" Value="{StaticResource OnAccent}" />
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="BgBusy" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                                <BeginStoryboard x:Name="Spin">
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="Spinner" Storyboard.TargetProperty="RenderTransform.Angle"
+                                                                         From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <StopStoryboard BeginStoryboardName="Spin" />
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="BgBusy" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding State}" Value="Error">
+                                            <Setter TargetName="Label" Property="Foreground" Value="{StaticResource OnAccent}" />
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="BgError" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="BgError" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Root" Property="Opacity" Value="0.92" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="Root" Property="Opacity" Value="0.5" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <Border Style="{StaticResource SegmentBox}" Margin="0,8,0,0">
+                            <UniformGrid Columns="2">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Mode" IsChecked="{Binding IsTunMode}" IsEnabled="{Binding CanChangeMode}"
+                                             AutomationProperties.Name="Весь трафик (TUN)"
+                                             ToolTip="Весь трафик компьютера идёт через VPN (нужна служба The Cup of Tea)">
+                                    <TextBlock Text="Весь трафик (TUN)" />
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Mode" IsChecked="{Binding IsProxyMode}" IsEnabled="{Binding CanChangeMode}"
+                                             AutomationProperties.Name="Только прокси"
+                                             ToolTip="Через VPN идут только программы, которые используют системный прокси">
+                                    <TextBlock Text="Только прокси" />
+                                </RadioButton>
+                            </UniformGrid>
+                        </Border>
+                        <TextBlock Text="Отключите VPN, чтобы сменить режим" FontSize="10.5" Foreground="{StaticResource Text3}"
+                                   HorizontalAlignment="Center" Margin="0,5,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CanChangeMode}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
                         </TextBlock>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}" Padding="16,12" Margin="6,0">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="ArrowUp24" FontSize="16" Foreground="{StaticResource Up}" />
-                            <TextBlock Text="Отдача" Style="{StaticResource StatLabel}" />
+
+                        <ui:Button Content="Войти в сеть (гостиница, кафе)" Icon="{ui:SymbolIcon Globe24}" Margin="0,10,0,0" HorizontalAlignment="Stretch"
+                                   Appearance="Primary" Command="{Binding LoginToNetworkCommand}" FontSize="12" Padding="10,6"
+                                   Visibility="{Binding ShowNetworkLogin, Converter={StaticResource BoolToVisibility}}"
+                                   ToolTip="Сеть со страницей входа: VPN отключится, откроется страница входа, после входа VPN подключится сам" />
+
+                        <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,2,0,0">
+                                        <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss16}" Appearance="Transparent" Padding="4" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                   Command="{Binding DataContext.DismissWarningCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                   CommandParameter="{Binding}" ToolTip="Скрыть" AutomationProperties.Name="Скрыть предупреждение" />
+                                        <TextBlock Text="{Binding StringFormat=⚠ {0}}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{x:Static local:StatusBrushes.Busy}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Margin="0,8,0,0" Padding="10,8" CornerRadius="9" Background="{StaticResource Surface2}"
+                                Visibility="{Binding AntivirusHint, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding AntivirusHint}" TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource Text2}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <ui:Button Content="Открыть папку ядер" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenCoresFolderCommand}" Padding="8,4" FontSize="11.5" />
+                                    <ui:Button Content="Скрыть" Appearance="Transparent" Command="{Binding DismissAntivirusHintCommand}" Margin="6,0,0,0" Padding="8,4" FontSize="11.5" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Margin="0,6,0,0" Visibility="{Binding IsTunMode, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding ServiceNotice}" TextWrapping="Wrap" FontSize="11.5" Foreground="{x:Static local:StatusBrushes.Busy}"
+                                       Visibility="{Binding ServiceNotice, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                            <ui:Button Content="Установить службу" Icon="{ui:SymbolIcon Shield24}" Margin="0,6,0,0" HorizontalAlignment="Left" FontSize="12" Padding="10,5"
+                                       Command="{Binding InstallServiceCommand}"
+                                       Visibility="{Binding CanInstallService, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
-                        <TextBlock Style="{StaticResource StatValue}">
-                            <Run Text="{Binding UpSpeed, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=value}" /><Run
-                                 Text="{Binding UpSpeed, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=unit}" FontSize="14" FontWeight="Normal" Foreground="{StaticResource Text2}" />
-                        </TextBlock>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}" Padding="16,12" Margin="6,0">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="DataUsage24" FontSize="16" Foreground="{StaticResource Text2}" />
-                            <TextBlock Text="За сеанс" Style="{StaticResource StatLabel}" />
+
+                    <!-- Центр Hero: чистая типографика узла без вложенных коробок -->
+                    <StackPanel VerticalAlignment="Center" Margin="0,12,0,4">
+                        <StackPanel DataContext="{Binding CurrentServer}" Visibility="{Binding Converter={x:Static local:NullToCollapsed.Instance}}"
+                                    local:Motion.FadeOnChange="{Binding}">
+                            <TextBlock Text="ТЕКУЩИЙ УЗЕЛ" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Text3}" />
+                            <TextBlock local:FlagText.Text="{Binding DisplayName}" FontSize="23" FontWeight="SemiBold"
+                                       Foreground="{StaticResource Text1}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <TextBlock Text="{Binding Details}" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" MaxWidth="260" />
+                                <TextBlock Text=" · " FontSize="12" Foreground="{StaticResource Text3}"
+                                           Visibility="{Binding DelayText, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                                <TextBlock Text="{Binding DelayText}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding DelayBrush}"
+                                           Typography.NumeralAlignment="Tabular">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DataContext.State, RelativeSource={RelativeSource AncestorType=Window}}" Value="On">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                           Text="{Binding DelayText}" FontSize="12" FontWeight="SemiBold" Foreground="{x:Static local:StatusBrushes.On}"
+                                           Typography.NumeralAlignment="Tabular">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding State}" Value="On">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
                         </StackPanel>
-                        <TextBlock Style="{StaticResource StatValue}">
-                            <Run Text="{Binding SessionTraffic, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=value}" /><Run
-                                 Text="{Binding SessionTraffic, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=unit}" FontSize="14" FontWeight="Normal" Foreground="{StaticResource Text2}" />
-                        </TextBlock>
-                        <TextBlock Text="{Binding TrafficText}" FontSize="12" Foreground="{StaticResource Text3}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}" Padding="16,12" Margin="6,0">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="GlobeLocation24" FontSize="16" Foreground="{StaticResource Text2}" />
-                            <TextBlock Text="Внешний IP" Style="{StaticResource StatLabel}" />
+
+                        <!-- Пустое состояние -->
+                        <StackPanel>
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentServer}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="ТЕКУЩИЙ УЗЕЛ" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Text3}" />
+                            <TextBlock Text="Сервер не выбран" FontSize="23" FontWeight="SemiBold" Margin="0,4,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <ui:Button Content="Добавить серверы" Appearance="Secondary" Padding="12,6" FontSize="12"
+                                           Command="{Binding GoToCommand}" CommandParameter="1" />
+                            </StackPanel>
                         </StackPanel>
-                        <TextBlock Text="{Binding PublicIp, TargetNullValue=—}" Style="{StaticResource StatValue}" FontSize="20" />
+
+                        <TextBlock Text="{Binding HomeStatusDetail}" Foreground="{StaticResource Text3}" FontSize="11.5"
+                                   TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Visibility="{Binding HomeStatusDetail, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+
+                        <ui:Button Content="Открыть журнал" Icon="{ui:SymbolIcon DocumentText24}" Margin="0,10,0,0" HorizontalAlignment="Left"
+                                   Appearance="Secondary" Padding="10,5" FontSize="11.5"
+                                   Command="{Binding GoToCommand}" CommandParameter="5">
+                            <ui:Button.Style>
+                                <Style TargetType="ui:Button" BasedOn="{StaticResource DefaultUiButtonStyle}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding State}" Value="Error">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ui:Button.Style>
+                        </ui:Button>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- ═════════ Колонка 2: Быстрый выбор сервера (1-строчный список без дублей) ═════════ -->
+            <Border Grid.Column="2" Style="{StaticResource BentoCard}" Padding="14,13">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="2,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource GhostLink}" Content="Пинг" Command="{Binding PingCurrentGroupCommand}"
+                                    ToolTip="Проверить задержку серверов этой группы" AutomationProperties.Name="Пинг серверов группы" />
+                            <Button Style="{StaticResource GhostLink}" Content="↻" Command="{Binding UpdateCurrentSubscriptionCommand}" Margin="4,0,0,0"
+                                    ToolTip="Обновить подписку" AutomationProperties.Name="Обновить подписку"
+                                    Visibility="{Binding CurrentSubscription, Converter={x:Static local:NullToCollapsed.Instance}}" />
+                            <Button Style="{StaticResource GhostLink}" Content="Все" Command="{Binding GoToCommand}" CommandParameter="1"
+                                    Margin="4,0,0,0" Foreground="{StaticResource Text2}" ToolTip="Открыть все серверы" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock local:FlagText.Text="{Binding CurrentGroup, TargetNullValue=Серверы}" FontWeight="SemiBold" FontSize="12"
+                                       Foreground="{StaticResource Text1}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                            <TextBlock Text="{Binding CurrentGroupCount, StringFormat= · {0}}" FontSize="11.5" Foreground="{StaticResource Text3}"
+                                       VerticalAlignment="Center" Visibility="{Binding CurrentServer, Converter={x:Static local:NullToCollapsed.Instance}}" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8"
+                          Visibility="{Binding CurrentServer, Converter={x:Static local:NullToCollapsed.Instance}}">
+                        <ui:TextBox Text="{Binding HomeServerFilter, UpdateSourceTrigger=PropertyChanged}"
+                                    Padding="8,5,28,5" FontSize="12" PlaceholderText="Фильтр серверов…">
+                            <ui:TextBox.InputBindings>
+                                <KeyBinding Key="Escape" Command="{Binding ClearHomeServerFilterCommand}" />
+                            </ui:TextBox.InputBindings>
+                        </ui:TextBox>
+                        <ui:Button Icon="{ui:SymbolIcon Dismiss16}" Appearance="Transparent" BorderThickness="0" Padding="5"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0"
+                                   Command="{Binding ClearHomeServerFilterCommand}" ToolTip="Очистить фильтр (Esc)"
+                                   AutomationProperties.Name="Очистить фильтр серверов"
+                                   Visibility="{Binding HomeServerFilter, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                    </Grid>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+                        <ItemsControl ItemsSource="{Binding GroupServers}" Focusable="False" Margin="0,0,8,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:ProfileItem}">
+                                    <Button Style="{StaticResource SheetRow}" ToolTip="{Binding Details}" AutomationProperties.Name="{Binding Name}"
+                                            Command="{Binding DataContext.PickServerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DelayText}" Foreground="{Binding DelayBrush}"
+                                                       FontSize="12" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
+                                                       VerticalAlignment="Center" Margin="8,0,0,0" />
+                                            <TextBlock local:FlagText.Text="{Binding DisplayName}" FontSize="12.5" FontWeight="Medium"
+                                                       Foreground="{StaticResource Text1}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- ═════════ Колонка 3: Скорость и Защита (без вложенных коробок) ═════════ -->
+            <Grid Grid.Column="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Карточка скорости -->
+                <Border Grid.Row="0" Style="{StaticResource BentoCard}" Padding="16,14">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding PublicIp, TargetNullValue=—}" FontSize="11"
+                                       Foreground="{StaticResource Text3}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                            <TextBlock Text="СКОРОСТЬ" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Text3}" VerticalAlignment="Center" />
+                        </DockPanel>
+
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,10" />
+                            <DockPanel>
+                                <TextBlock Text="За сеанс" FontSize="11.5" Foreground="{StaticResource Text3}" VerticalAlignment="Center" />
+                                <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="12" FontWeight="Medium"
+                                           Foreground="{StaticResource Text1}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center">
+                                    <Run Text="{Binding SessionTraffic, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=value}" /><Run
+                                         Text="{Binding SessionTraffic, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=unit}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource Text3}" />
+                                </TextBlock>
+                            </DockPanel>
+                            <TextBlock Text="{Binding TrafficText}" FontSize="11" Foreground="{StaticResource Text3}" Margin="0,3,0,0"
+                                       TextTrimming="CharacterEllipsis" Visibility="{Binding TrafficText, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                        </StackPanel>
+
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Typography.NumeralAlignment="Tabular">
+                                <Run Text="↓ " FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Accent}" /><Run
+                                     Text="{Binding DownSpeed, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=value}"
+                                     FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Accent}" /><Run
+                                     Text="{Binding DownSpeed, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=unit}"
+                                     FontSize="11.5" Foreground="{StaticResource Text3}" />
+                            </TextBlock>
+                            <TextBlock Margin="0,6,0,0" Typography.NumeralAlignment="Tabular">
+                                <Run Text="↑ " FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Up}" /><Run
+                                     Text="{Binding UpSpeed, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=value}"
+                                     FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Up}" /><Run
+                                     Text="{Binding UpSpeed, Mode=OneWay, Converter={x:Static local:ValuePart.Instance}, ConverterParameter=unit}"
+                                     FontSize="11.5" Foreground="{StaticResource Text3}" />
+                            </TextBlock>
+
+                            <!-- Живой спарклайн загрузки -->
+                            <Grid Height="54" Margin="0,14,0,2">
+                                <Viewbox Stretch="Fill">
+                                    <Canvas Width="200" Height="48" ClipToBounds="True">
+                                        <Line X1="0" Y1="47" X2="200" Y2="47" Stroke="{StaticResource Line}" StrokeThickness="1" />
+                                        <Polygon Points="{Binding SpeedSparklineAreaPoints}" Fill="{StaticResource AccentSoft}" />
+                                        <Polyline Points="{Binding SpeedSparklinePoints}" Stroke="{StaticResource Accent}"
+                                                  StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Text="Готово к замеру" FontSize="11" Foreground="{StaticResource Text3}"
+                                           HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,6">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding State}" Value="Off">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Карточка защиты -->
+                <Border Grid.Row="2" Style="{StaticResource BentoCard}" Padding="16,14">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostLink}" Content="Настроить" Foreground="{StaticResource Text3}"
+                                    Command="{Binding GoToCommand}" CommandParameter="4" />
+                            <TextBlock Text="ЗАЩИТА" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Text3}" VerticalAlignment="Center" />
+                        </DockPanel>
+
+                        <DockPanel Margin="0,0,0,7">
+                            <TextBlock Text="Kill switch" FontSize="12" Foreground="{StaticResource Text3}" VerticalAlignment="Center" />
+                            <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="12" FontWeight="Medium"
+                                       Text="{Binding KillSwitch, Converter={x:Static local:BoolToText.Instance}, ConverterParameter=Включён|Выключен}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource Text3}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding KillSwitch}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource Accent}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DockPanel>
+
+                        <DockPanel Margin="0,0,0,7">
+                            <TextBlock Text="DNS" FontSize="12" Foreground="{StaticResource Text3}" VerticalAlignment="Center" />
+                            <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="12" FontWeight="Medium"
+                                       Foreground="{StaticResource Text1}" Text="{Binding Dns.Selected}" TextTrimming="CharacterEllipsis" MaxWidth="155" />
+                        </DockPanel>
+
+                        <DockPanel>
+                            <TextBlock Text="Маршруты" FontSize="12" Foreground="{StaticResource Text3}" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Style="{StaticResource GhostLink}"
+                                    Foreground="{StaticResource Text1}" FontSize="12"
+                                    Content="{Binding SplitSummary, TargetNullValue=Стандарт}"
+                                    Command="{Binding GoToCommand}" CommandParameter="3" />
+                        </DockPanel>
+
+                        <StackPanel Visibility="{Binding CurrentSubscription, Converter={x:Static local:NullToCollapsed.Instance}}" Margin="0,10,0,0">
+                            <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,8" />
+                            <TextBlock Text="{Binding CurrentSubscription.Summary}" FontSize="11.5" Foreground="{StaticResource Text3}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
-            </UniformGrid>
-            <TextBlock Text="{Binding FooterInfo}" Style="{StaticResource Hint}" Margin="4,10,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                       Visibility="{Binding FooterInfo, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-        </StackPanel>
+            </Grid>
+        </Grid>
     </Grid>
 </UserControl>

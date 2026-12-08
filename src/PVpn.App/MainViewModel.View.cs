@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Data;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PVpn.Core.Diagnostics;
@@ -27,11 +29,19 @@ public sealed partial class MainViewModel
 
     private DateTimeOffset? sessionSince;
 
+    private const int SparklineCapacity = 24;
+    private readonly Queue<double> downHistory = new();
+
     /// <summary>Время с подключения («00:42:13»); null — не подключено.</summary>
     [ObservableProperty] private string? sessionTime;
     [ObservableProperty] private string? downSpeed;
     [ObservableProperty] private string? upSpeed;
     [ObservableProperty] private string? sessionTraffic;
+    [ObservableProperty] private PointCollection speedSparklinePoints = new();
+    [ObservableProperty] private PointCollection speedSparklineAreaPoints = new();
+
+    /// <summary>Подробности статуса на главной: скрываем дубль имени/протокола в режиме TUN при подключении.</summary>
+    public string? HomeStatusDetail => State == UiState.On && IsTunMode ? null : StatusDetail;
 
     /// <summary>Подпись на плашке над таймером.</summary>
     public string StateLabel => State switch
@@ -64,6 +74,7 @@ public sealed partial class MainViewModel
     }
 
     partial void OnStatusTitleChanged(string value) => OnHomeChanged();
+    partial void OnStatusDetailChanged(string? value) => OnPropertyChanged(nameof(HomeStatusDetail));
     partial void OnSessionTimeChanged(string? value) => OnPropertyChanged(nameof(BigStatus));
     partial void OnConnectedServerChanged(string? value) => OnHomeChanged();
     partial void OnKillSwitchTextChanged(string? value) => OnPropertyChanged(nameof(FooterInfo));
@@ -72,6 +83,7 @@ public sealed partial class MainViewModel
     {
         OnPropertyChanged(nameof(StateLabel));
         OnPropertyChanged(nameof(BigStatus));
+        OnPropertyChanged(nameof(HomeStatusDetail));
         OnPropertyChanged(nameof(CurrentServer));
         RefreshHomeGroup();
         OnPropertyChanged(nameof(FooterInfo));
@@ -93,6 +105,54 @@ public sealed partial class MainViewModel
         DownSpeed = m == null ? null : TrafficMeter.FormatSpeed(m.DownPerSecond);
         UpSpeed = m == null ? null : TrafficMeter.FormatSpeed(m.UpPerSecond);
         SessionTraffic = m == null ? null : TrafficMeter.FormatBytes(m.SessionDown + m.SessionUp);
+
+        if (m == null)
+        {
+            downHistory.Clear();
+            SpeedSparklinePoints = new();
+            SpeedSparklineAreaPoints = new();
+            return;
+        }
+
+        downHistory.Enqueue(m.DownPerSecond);
+        while (downHistory.Count > SparklineCapacity)
+            downHistory.Dequeue();
+
+        const double width = 200.0, height = 48.0, pad = 4.0;
+        var samples = downHistory.ToArray();
+        var max = Math.Max(1024.0, samples.Max());
+        var line = new PointCollection(samples.Length);
+        var area = new PointCollection(samples.Length + 2);
+
+        if (samples.Length == 1)
+        {
+            var y = height - pad - (samples[0] / max) * (height - 2 * pad);
+            line.Add(new Point(0, y));
+            line.Add(new Point(width, y));
+            area.Add(new Point(0, height));
+            area.Add(new Point(0, y));
+            area.Add(new Point(width, y));
+            area.Add(new Point(width, height));
+        }
+        else
+        {
+            var step = width / (samples.Length - 1);
+            area.Add(new Point(0, height));
+            for (var i = 0; i < samples.Length; i++)
+            {
+                var x = i * step;
+                var y = height - pad - (samples[i] / max) * (height - 2 * pad);
+                var pt = new Point(x, y);
+                line.Add(pt);
+                area.Add(pt);
+            }
+            area.Add(new Point(width, height));
+        }
+
+        line.Freeze();
+        area.Freeze();
+        SpeedSparklinePoints = line;
+        SpeedSparklineAreaPoints = area;
     }
 
     // ───────────── Серверы: группы по подпискам и поиск ─────────────

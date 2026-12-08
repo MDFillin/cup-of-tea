@@ -130,7 +130,7 @@ cupoftea-cli svc connect <имя> [--test N] [--no-killswitch] [--dns D] [--spli
 cupoftea-cli svc confirm | status | disconnect | repair | logs | reconfigure
 cupoftea-cli svc cores [check|update|rollback]
 ```
-`CupOfTea.exe --tray` — запуск в трей; `--snapshot ui.png --tab N [--sub S] [--width W --height H] [--winter|--summer]
+`CupOfTea.exe --tray` — запуск в трей; `--snapshot ui.png --tab N [--sub S] [--width W --height H] [--winter|--summer] [--palette P]
 [--home-servers]` — снимок окна.
 `e2e-check.ps1` в папке программы — проверки при подключённом TUN.
 
@@ -139,6 +139,10 @@ cupoftea-cli svc cores [check|update|rollback]
 при подключённом TUN. Прежние сценарии для VirtualBox (`scripts\vm`) удалены — они остались в истории git.
 
 ## История версий
+- **0.9.0** — глобальный редизайн интерфейса: верхняя панель навигации вместо бокового меню, 3-колоночная главная
+  страница (карточка подключения, быстрый 1-строчный список серверов текущей группы с фильтром и пингом, живой
+  спарклайн скорости и карточка защиты), командная палитра `Ctrl+K` с навигацией с клавиатуры (`↑/↓/Enter`),
+  выбор из 6 цветовых палитр в настройках (`ColorPalette`) и обновлённое зимнее оформление.
 - **0.8.5** — подключение через прокси SOCKS5, HTTP и HTTPS (`ProxyProfile`): отдельная вкладка «Прокси» с формой
   добавления, импортом списков (`socks5://`, `http://`, `https://`, `host:port`, `host:port:user:pass`, `user:pass@host:port`),
   поиском и пингом; работает в режимах TUN и системного прокси.

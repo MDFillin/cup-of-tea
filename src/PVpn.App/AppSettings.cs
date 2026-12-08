@@ -97,6 +97,9 @@ public sealed class AppSettings
     /// <summary>Зимнее оформление: auto (с 1 декабря по февраль), on, off — см. PVpn.Core.Season.</summary>
     public string WinterTheme { get; set; } = "auto";
 
+    /// <summary>Цветовая палитра интерфейса (mint, ocean, amber, violet, crimson, mono).</summary>
+    public string ColorPalette { get; set; } = "mint";
+
     /// <summary>Пинг серверов при запуске и после обновления подписки.</summary>
     public bool AutoPing { get; set; } = true;
 

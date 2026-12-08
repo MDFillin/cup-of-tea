@@ -56,7 +56,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private ProfileItem? selectedProfile;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsProxyMode), nameof(ModeDescription), nameof(CanProtectBeforeLogin))]
+    [NotifyPropertyChangedFor(nameof(IsProxyMode), nameof(ModeDescription), nameof(CanProtectBeforeLogin), nameof(HomeStatusDetail))]
     private bool isTunMode = true;
 
     [ObservableProperty]
@@ -239,6 +239,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         Notifications = settings.Notifications;
         HotkeyText = settings.Hotkey;
         WinterMode = WinterChoices.Any(c => c.Key == settings.WinterTheme) ? settings.WinterTheme : Season.Auto;
+        ColorPalette = Themes.Presets.Any(p => p.Key == settings.ColorPalette) ? settings.ColorPalette : "mint";
         StartWithWindows = Registry.CurrentUser.OpenSubKey(AutostartKey)?.GetValue(Product.Id) != null;
         LoadRoutingSettings();
         loadingSettings = false;

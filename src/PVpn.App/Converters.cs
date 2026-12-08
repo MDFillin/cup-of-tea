@@ -54,7 +54,7 @@ public sealed class NullToCollapsed : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Режим подключения для подписи в боковом меню.</summary>
+/// <summary>Режим подключения для подписи.</summary>
 public sealed class ModeName : IValueConverter
 {
     public static readonly ModeName Instance = new();
@@ -88,6 +88,33 @@ public sealed class SameItem : IMultiValueConverter
         values is [{ } a, { } b, ..] && ReferenceEquals(a, b);
 
     public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Два значения равны (например, ключ палитры и выбранная палитра).</summary>
+public sealed class EqualToBool : IMultiValueConverter
+{
+    public static readonly EqualToBool Instance = new();
+
+    public object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values is [{ } a, { } b, ..] && Equals(a, b);
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>true/false → текст из параметра вида "Включён|Выключен".</summary>
+public sealed class BoolToText : IValueConverter
+{
+    public static readonly BoolToText Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var parts = (parameter as string)?.Split('|');
+        if (parts is not { Length: >= 2 })
+            return value is true ? "Вкл" : "Выкл";
+        return value is true ? parts[0] : parts[1];
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
 /// <summary>Заголовок страницы настроек по её имени.</summary>
