@@ -26,6 +26,13 @@ public sealed class SplitList
     public List<string> Domains { get; set; } = [];
 }
 
+/// <summary>Исключения (Direct / мимо VPN): текстовый список правил и включён ли он.</summary>
+public sealed class DirectBypassSettings
+{
+    public bool Enabled { get; set; } = true;
+    public string RulesText { get; set; } = "";
+}
+
 /// <summary>Настройки интерфейса (без секретов) в %APPDATA%\CupOfTea\settings.json.</summary>
 public sealed class AppSettings
 {
@@ -123,6 +130,7 @@ public sealed class AppSettings
     public DateTimeOffset? AppUpdateChecked { get; set; }
     public string? AppUpdateNotified { get; set; }
     public SplitTunnelSettings SplitTunnel { get; set; } = new();
+    public DirectBypassSettings DirectBypass { get; set; } = new();
 
     public static AppSettings Load()
     {

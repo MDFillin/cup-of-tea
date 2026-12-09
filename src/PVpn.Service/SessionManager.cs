@@ -270,6 +270,7 @@ internal sealed class SessionManager(CorePaths cores, ServiceLog log) : IHostedS
         options = options with
         {
             SplitTunnel = ValidateSplit(options.SplitTunnel),
+            DirectBypass = ValidateDirectBypass(options.DirectBypass),
             Bypass = BypassRules.Validate(options.Bypass ?? BypassOptions.Default),
             Dns = DnsRules.Validate(options.Dns ?? new DnsOptions()),
             Routing = options.Routing is { } routing ? RoutingProfiles.Validate(routing) : null,
@@ -436,13 +437,18 @@ internal sealed class SessionManager(CorePaths cores, ServiceLog log) : IHostedS
     private static SplitTunnelOptions? ValidateSplit(SplitTunnelOptions? split) =>
         split == null ? null : SplitTunnelRules.Validate(split) is { IsEffective: true } valid ? valid : null;
 
-    /// <summary>Новые правила раздельного туннелирования для текущего подключения (перезапускается только sing-box).</summary>
+    private static DirectBypassOptions? ValidateDirectBypass(DirectBypassOptions? db) =>
+        db == null ? null : DirectBypassRules.Validate(db) is { IsEmpty: false } valid ? valid : null;
+
+    /// <summary>Новые правила раздельного туннелирования и исключений для текущего подключения (перезапускается только sing-box).</summary>
     public async Task<IpcResponse> ReconfigureAsync(ConnectOptions? options)
     {
         SplitTunnelOptions? split;
+        DirectBypassOptions? directBypass;
         try
         {
             split = ValidateSplit(options?.SplitTunnel);
+            directBypass = ValidateDirectBypass(options?.DirectBypass);
         }
         catch (ConfigException e)
         {
@@ -456,16 +462,27 @@ internal sealed class SessionManager(CorePaths cores, ServiceLog log) : IHostedS
                 return new IpcResponse { Ok = false, Error = "Нет активного подключения: правила применятся при следующем" };
             if (Status.State != SessionState.Connected)
                 return new IpcResponse { Ok = false, Error = "Подключение сейчас восстанавливается — повторите через несколько секунд" };
-            SetStatus(s => s with { State = SessionState.Reconnecting, Message = "Применяю правила раздельного туннелирования" });
+            SetStatus(s => s with { State = SessionState.Reconnecting, Message = "Применяю правила маршрутизации" });
             try
             {
-                await current.ReconfigureAsync(split, sessionCts?.Token ?? CancellationToken.None).ConfigureAwait(false);
+                await current.ReconfigureAsync(split, directBypass, sessionCts?.Token ?? CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception e) when (e is SessionException or ConfigException or IOException or OperationCanceledException)
             {
                 log.Info($"Правила не применились: {e.Message}");
                 _ = Task.Run(() => DisconnectAsync($"Не удалось применить правила: {e.Message}", SessionState.Error));
                 return new IpcResponse { Ok = false, Error = e.Message };
+            }
+            if (connectedRequest is { } connected)
+            {
+                var updated = connected with
+                {
+                    Options = (connected.Options ?? new ConnectOptions()) with { SplitTunnel = split, DirectBypass = directBypass },
+                };
+                connectedRequest = updated;
+                Volatile.Write(ref currentRequest, updated);
+                SaveSession(updated);
+                RememberOrForget(updated);
             }
             networkQuietUntil = DateTimeOffset.Now.AddSeconds(20);
             SetStatus(s => s with { State = SessionState.Connected, Message = "Подключено" });
@@ -505,6 +522,7 @@ internal sealed class SessionManager(CorePaths cores, ServiceLog log) : IHostedS
                 hold && session is { } up && connectedRequest is { } upRequest ? (up.Profile, up.Options, upRequest) : null;
             log.Info($"Подключение: {profile.Name} ({profile.ProtocolLabel}, {profile.Host}:{profile.Port}); DNS {DnsRules.Resolve(options.Dns)}" +
                      (options.SplitTunnel != null ? $"; раздельное туннелирование: {TunSession.Describe(options.SplitTunnel)}" : "") +
+                     (options.DirectBypass != null ? $"; исключения: {TunSession.DescribeBypass(options.DirectBypass)}" : "") +
                      (sw.ElapsedMilliseconds > 1000 ? $" (ждал предыдущую команду {sw.ElapsedMilliseconds} мс)" : ""));
 
             if (session is { } running && running.CanSwitchTo(profile, options))

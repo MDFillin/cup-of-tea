@@ -150,6 +150,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += async (_, _) => await PollAsync();
         Split = new SplitTunnelViewModel(settings.SplitTunnel, SaveSettings, text => Notice = text);
+        DirectBypass = new DirectBypassViewModel(settings.DirectBypass, SaveSettings);
         Bypass = new BypassViewModel(() => settings.Bypass, value =>
         {
             settings.Bypass = value;
@@ -174,6 +175,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     public SplitTunnelViewModel Split { get; }
+
+    /// <summary>Раздел «Исключения (Direct / мимо VPN)» на странице «Маршруты».</summary>
+    public DirectBypassViewModel DirectBypass { get; }
 
     /// <summary>Раздел настроек «Обход блокировок» (действует со следующего подключения).</summary>
     public BypassViewModel Bypass { get; }
@@ -207,9 +211,46 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             var r = await service.SendAsync(new IpcRequest
             {
                 Command = IpcCommands.Reconfigure,
-                Options = new ConnectOptions { SplitTunnel = Split.ToOptions() },
+                Options = new ConnectOptions { SplitTunnel = Split.ToOptions(), DirectBypass = DirectBypass.ToOptions() },
             }, TimeSpan.FromSeconds(60));
             Notice = r.Ok ? "Правила раздельного туннелирования применены." : r.Error;
+        }
+        catch (Exception e) when (e is ServiceUnavailableException or IOException or TimeoutException or OperationCanceledException)
+        {
+            Notice = e.Message;
+        }
+        await PollAsync();
+    }
+
+    [RelayCommand]
+    private async Task ApplyDirectBypassAsync()
+    {
+        if (!DirectBypass.TryCommit())
+        {
+            Notice = DirectBypass.ValidationError ?? "Исправьте ошибки в списке исключений.";
+            return;
+        }
+        if (proxy is { } session)
+        {
+            var profile = session.Profile;
+            await StopProxyAsync();
+            await ConnectProxyAsync(profile);
+            Notice = "Исключения (Direct) применены.";
+            return;
+        }
+        if (State != UiState.On)
+        {
+            Notice = "Исключения (Direct) сохранены и подействуют при следующем подключении.";
+            return;
+        }
+        try
+        {
+            var r = await service.SendAsync(new IpcRequest
+            {
+                Command = IpcCommands.Reconfigure,
+                Options = new ConnectOptions { SplitTunnel = Split.ToOptions(), DirectBypass = DirectBypass.ToOptions() },
+            }, TimeSpan.FromSeconds(60));
+            Notice = r.Ok ? "Исключения (Direct) применены." : r.Error;
         }
         catch (Exception e) when (e is ServiceUnavailableException or IOException or TimeoutException or OperationCanceledException)
         {

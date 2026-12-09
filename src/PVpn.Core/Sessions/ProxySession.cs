@@ -34,6 +34,9 @@ public sealed record ProxySessionOptions
     /// <summary>Раздельное туннелирование: в режиме прокси действуют только сайты (см. XrayOptions.SplitTunnel).</summary>
     public SplitTunnelOptions? SplitTunnel { get; init; }
 
+    /// <summary>Исключения (Direct / мимо VPN): IP/CIDR, домены и порты.</summary>
+    public DirectBypassOptions? DirectBypass { get; init; }
+
     /// <summary>У серверов с конфигом из подписки — их маршруты (см. XrayOptions.UseServerRouting).</summary>
     public bool UseServerRouting { get; init; } = true;
 
@@ -88,6 +91,7 @@ public sealed class ProxySession : IAsyncDisposable
             Bypass = BypassRules.Validate(options.Bypass),
             LogLevel = options.LogLevel,
             SplitTunnel = options.SplitTunnel is { } split ? SplitTunnelRules.Validate(split) : null,
+            DirectBypass = options.DirectBypass is { } db ? DirectBypassRules.Validate(db) : null,
             MetricsPort = metricsPort,
             UseServerRouting = options.UseServerRouting,
             ResolvedHosts = resolved,

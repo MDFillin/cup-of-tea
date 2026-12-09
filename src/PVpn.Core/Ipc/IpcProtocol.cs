@@ -111,6 +111,9 @@ public sealed record ConnectOptions
     /// <summary>Раздельное туннелирование; null — выключено. Служба проверяет правила сама.</summary>
     public SplitTunnelOptions? SplitTunnel { get; set; }
 
+    /// <summary>Исключения (Direct / мимо VPN): IP/CIDR, домены, порты и процессы. Служба проверяет правила сама.</summary>
+    public DirectBypassOptions? DirectBypass { get; set; }
+
     /// <summary>У серверов с конфигом из подписки — их маршруты и DNS (false — всё через сервер).</summary>
     public bool UseServerRouting { get; set; } = true;
 
@@ -196,6 +199,7 @@ public sealed record IpcResponse
 [JsonSerializable(typeof(IpcRequest))]
 [JsonSerializable(typeof(IpcResponse))]
 [JsonSerializable(typeof(SplitTunnelOptions))]
+[JsonSerializable(typeof(DirectBypassOptions))]
 [JsonSerializable(typeof(BypassOptions))]
 [JsonSerializable(typeof(DnsOptions))]
 public partial class IpcJsonContext : JsonSerializerContext;

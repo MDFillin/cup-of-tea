@@ -120,6 +120,7 @@ public sealed partial class MainViewModel
                     Mtu = mtu,
                     Stack = TunStack,
                     SplitTunnel = Split.ToOptions(),
+                    DirectBypass = DirectBypass.ToOptions(),
                 },
             }, TimeSpan.FromSeconds(30));
             SplitPending = false;
@@ -162,6 +163,7 @@ public sealed partial class MainViewModel
                 SetSystemProxy = true,
                 Bypass = bypass,
                 SplitTunnel = Split.ToOptions(),
+                DirectBypass = DirectBypass.ToOptions(),
                 UseServerRouting = UseServerRouting,
                 Routing = EffectiveRouting(),
             }, (source, line) => Application.Current?.Dispatcher.BeginInvoke(() => AppendLog(source, line)));

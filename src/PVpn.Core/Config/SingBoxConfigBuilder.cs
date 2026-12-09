@@ -39,6 +39,9 @@ public sealed record SingBoxOptions
     /// <summary>Раздельное туннелирование (уже проверенное <see cref="SplitTunnelRules.Validate"/>); null — выключено.</summary>
     public SplitTunnelOptions? SplitTunnel { get; init; }
 
+    /// <summary>Исключения (Direct / мимо VPN): IP/CIDR, домены, порты и процессы. Выше правил VPN и блокировок.</summary>
+    public DirectBypassOptions? DirectBypass { get; init; }
+
     /// <summary>
     /// Запросы DNS — в xray, а не свой DoH: у сервера из подписки свой DNS (российские домены — через Яндекс напрямую,
     /// остальные — DoH через сервер), и разрешать их надо там же, где решается маршрут.
@@ -75,6 +78,7 @@ public static class SingBoxConfigBuilder
             .ToArray();
 
         var split = o.SplitTunnel is { IsEffective: true } s ? s : null;
+        var directBypass = o.DirectBypass is { IsEmpty: false } db ? db : null;
         var onlySelected = split?.Mode == SplitTunnelMode.OnlySelected;
         var rules = new JsonArray
         {
@@ -87,6 +91,8 @@ public static class SingBoxConfigBuilder
         };
         if (o.DirectCidrs.Count > 0)
             rules.Add(new JsonObject { ["ip_cidr"] = XrayConfigBuilder.ToJsonArray(o.DirectCidrs), ["outbound"] = "direct" });
+        if (directBypass != null)
+            AddDirectBypassRules(rules, directBypass);
         if (split != null)
             AddSplitRules(rules, split, o.BlockQuic);
         // IPv6 захватывается TUN (адрес v6 у адаптера) и отбрасывается: утечки мимо туннеля нет, приложения быстро уходят на IPv4.
@@ -102,21 +108,28 @@ public static class SingBoxConfigBuilder
         // отклоняется, такие записи не отдаём: браузер сразу идёт по TCP, а не ждёт ответа на QUIC.
         if (o.BlockQuic)
             dnsRules.Add(new JsonObject { ["query_type"] = new JsonArray("HTTPS"), ["action"] = "predefined", ["rcode"] = "NOERROR" });
-        if (split != null)
+        var needDirectDns = split != null || directBypass is { Domains.Count: > 0 };
+        if (needDirectDns)
         {
             // DNS-сервер без detour ходит напрямую (через физический адаптер, auto_detect_interface).
             if (o.DirectDns.FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) is { } local)
                 dnsServers.Add(new JsonObject { ["type"] = "udp", ["tag"] = "direct-dns", ["server"] = local.ToString() });
             else
                 AddDohServer(dnsServers, o.Dns, "direct-dns", null);
-            // Сайты, выбранные «напрямую», и резолвятся напрямую (адреса ближе к нам). Всё остальное — через туннель:
+            // Сайты из исключений и «напрямую» резолвятся напрямую (адреса ближе к нам). Всё остальное — через туннель:
             // DNS-запросы программ идут от службы DNS-клиента Windows, правила по программам к ним не применить, а ответ
             // провайдера для заблокированного сайта бывает подменён — программе, идущей через VPN, он бы помешал.
-            if (split.Domains.Count > 0 && !onlySelected)
+            var directDomains = new List<string>();
+            if (directBypass is { Domains.Count: > 0 })
+                directDomains.AddRange(directBypass.Domains);
+            if (split is { Domains.Count: > 0 } && !onlySelected)
+                directDomains.AddRange(split.Domains);
+            var uniqueDomains = directDomains.Distinct(StringComparer.Ordinal).ToArray();
+            if (uniqueDomains.Length > 0)
             {
                 dnsRules.Add(new JsonObject
                 {
-                    ["domain_suffix"] = XrayConfigBuilder.ToJsonArray(split.Domains),
+                    ["domain_suffix"] = XrayConfigBuilder.ToJsonArray(uniqueDomains),
                     ["action"] = "route",
                     ["server"] = "direct-dns",
                 });
@@ -167,7 +180,7 @@ public static class SingBoxConfigBuilder
                 ["rules"] = rules,
                 ["final"] = onlySelected ? "direct" : "proxy",
                 ["auto_detect_interface"] = true,
-            }, split != null ? "direct-dns" : dnsServers.Count > 1 ? "remote" : null),
+            }, needDirectDns ? "direct-dns" : dnsServers.Count > 1 ? "remote" : null),
         };
     }
 
@@ -235,6 +248,18 @@ public static class SingBoxConfigBuilder
         if (resolver != null)
             route["default_domain_resolver"] = resolver;
         return route;
+    }
+
+    private static void AddDirectBypassRules(JsonArray rules, DirectBypassOptions db)
+    {
+        if (db.IpCidrs.Count > 0)
+            rules.Add(new JsonObject { ["ip_cidr"] = XrayConfigBuilder.ToJsonArray(db.IpCidrs), ["outbound"] = "direct" });
+        if (db.Domains.Count > 0)
+            rules.Add(new JsonObject { ["domain_suffix"] = XrayConfigBuilder.ToJsonArray(db.Domains), ["outbound"] = "direct" });
+        if (db.Ports.Count > 0)
+            rules.Add(new JsonObject { ["port"] = new JsonArray([.. db.Ports.Select(p => (JsonNode?)JsonValue.Create(p))]), ["outbound"] = "direct" });
+        if (db.Processes.Count > 0)
+            rules.Add(new JsonObject { ["process_name"] = XrayConfigBuilder.ToJsonArray(db.Processes), ["outbound"] = "direct" });
     }
 
     /// <summary>

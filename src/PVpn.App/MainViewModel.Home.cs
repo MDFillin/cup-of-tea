@@ -12,18 +12,43 @@ public sealed record PaletteChoice(string Key, string Title, Brush AccentBrush, 
 /// <summary>Главная: быстрый список серверов текущей подписки, командная палитра (Ctrl+K), зимнее оформление и цветовые палитры.</summary>
 public sealed partial class MainViewModel
 {
-    // ───────────── Серверы текущей подписки ─────────────
+    // ───────────── Серверы на главной (группы, фильтр и быстрые действия) ─────────────
 
-    /// <summary>Панель с серверами той же подписки, что и текущий сервер, открыта.</summary>
+    public const string AllServersGroup = "Все серверы";
+    public const string ProxiesGroup = "Прокси";
+
+    /// <summary>Панель с серверами (совместимость со стартовыми аргументами).</summary>
     [ObservableProperty] private bool homeServersOpen;
+
+    /// <summary>Выбранная на главной вкладка/группа серверов.</summary>
+    [ObservableProperty] private string? selectedHomeGroup;
 
     /// <summary>Фильтр быстрого списка серверов на главной.</summary>
     [ObservableProperty] private string homeServerFilter = "";
 
     private ListCollectionView? groupServers;
-    private string? shownGroup;
+    private bool userPickedHomeGroup;
+    private bool syncingHomeGroup;
 
-    /// <summary>Серверы группы текущего сервера — в том же порядке, что на странице «Серверы».</summary>
+    /// <summary>Список групп для переключателя на главной: «Все серверы» (если несколько групп/есть прокси), подписки, «Свои», «Прокси».</summary>
+    public IReadOnlyList<string> HomeGroups
+    {
+        get
+        {
+            var serverGroups = Profiles.Where(p => !p.IsProxy).Select(p => p.Group).Distinct().ToList();
+            List<string> groups = [];
+            if (serverGroups.Count >= 2 || (serverGroups.Count >= 1 && ProxyCount > 0))
+                groups.Add(AllServersGroup);
+            groups.AddRange(serverGroups);
+            if (ProxyCount > 0)
+                groups.Add(ProxiesGroup);
+            return groups;
+        }
+    }
+
+    public bool HasMultipleHomeGroups => HomeGroups.Count > 1;
+
+    /// <summary>Серверы выбранной группы на главной — в том же порядке, что на странице «Серверы».</summary>
     public ICollectionView GroupServers
     {
         get
@@ -32,13 +57,21 @@ public sealed partial class MainViewModel
             {
                 groupServers = new ListCollectionView(Profiles)
                 {
-                    Filter = o => o is ProfileItem p && p.Group == shownGroup && MatchesFilter(p, HomeServerFilter)
+                    Filter = o => o is ProfileItem p && MatchesHomeGroup(p, SelectedHomeGroup) && MatchesFilter(p, HomeServerFilter)
                 };
                 SortLikeServerList(groupServers);
             }
             return groupServers;
         }
     }
+
+    private static bool MatchesHomeGroup(ProfileItem p, string? group) => group switch
+    {
+        null => false,
+        AllServersGroup => !p.IsProxy,
+        ProxiesGroup => p.IsProxy,
+        _ => !p.IsProxy && p.Group == group,
+    };
 
     private static bool MatchesFilter(ProfileItem p, string? filter)
     {
@@ -52,35 +85,84 @@ public sealed partial class MainViewModel
 
     partial void OnHomeServerFilterChanged(string value) => groupServers?.Refresh();
 
-    /// <summary>Имя группы: подписка или «Свои».</summary>
+    partial void OnSelectedHomeGroupChanged(string? value)
+    {
+        if (!syncingHomeGroup)
+            userPickedHomeGroup = true;
+        groupServers?.Refresh();
+        OnPropertyChanged(nameof(HomeGroupCount));
+        OnPropertyChanged(nameof(SelectedHomeSubscription));
+        PingCurrentGroupCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Имя группы текущего сервера: подписка или «Свои».</summary>
     public string? CurrentGroup => CurrentServer?.Group;
 
     public int CurrentGroupCount => CurrentGroup is { } g ? Profiles.Count(p => p.Group == g) : 0;
 
-    /// <summary>Подписка текущего сервера (у своих серверов её нет — нечего обновлять).</summary>
+    public int HomeGroupCount => SelectedHomeGroup switch
+    {
+        AllServersGroup => ServerCount,
+        ProxiesGroup => ProxyCount,
+        { } g => Profiles.Count(p => !p.IsProxy && p.Group == g),
+        _ => 0,
+    };
+
+    /// <summary>Подписка текущего сервера (у своих серверов и прокси её нет).</summary>
     public SubscriptionItem? CurrentSubscription =>
         CurrentServer?.Profile.SubscriptionId is { } id ? Subscriptions.FirstOrDefault(s => s.Subscription.Id == id)
         : CurrentGroup is { } g ? Subscriptions.FirstOrDefault(s => s.Name == g) : null;
 
+    /// <summary>Подписка выбранной на главной группы (для кнопки обновления ↻).</summary>
+    public SubscriptionItem? SelectedHomeSubscription =>
+        SelectedHomeGroup == CurrentGroup ? CurrentSubscription
+        : SelectedHomeGroup is { } g and not AllServersGroup and not ProxiesGroup ? Subscriptions.FirstOrDefault(s => s.Name == g)
+        : null;
+
+    /// <summary>Краткая метка сортировки для кнопки на главной.</summary>
+    public string HomeSortLabel => ServerSort == "ping" ? "Пинг" : "Порядок";
+
     /// <summary>Идёт проверка задержки (кнопка «Пинг» неактивна).</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PingCurrentGroupCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CommandPingCurrentGroupCommand))]
     private bool isPinging;
 
-    /// <summary>Сменился текущий сервер или список: панель показывает серверы его группы.</summary>
+    /// <summary>Сменился текущий сервер или список: обновляет группы и список на главной.</summary>
     private void RefreshHomeGroup()
     {
-        var group = CurrentGroup;
-        if (group != shownGroup)
+        var groups = HomeGroups;
+        if (SelectedHomeGroup == null || !groups.Contains(SelectedHomeGroup))
+            userPickedHomeGroup = false;
+
+        var preferred = CurrentServer?.IsProxy == true
+            ? ProxiesGroup
+            : CurrentServer?.Group ?? groups.FirstOrDefault();
+
+        if (!userPickedHomeGroup || SelectedHomeGroup == null || !groups.Contains(SelectedHomeGroup))
         {
-            shownGroup = group;
-            groupServers?.Refresh();
+            syncingHomeGroup = true;
+            try
+            {
+                SelectedHomeGroup = preferred;
+            }
+            finally
+            {
+                syncingHomeGroup = false;
+            }
         }
+
+        groupServers?.Refresh();
+        OnPropertyChanged(nameof(HomeGroups));
+        OnPropertyChanged(nameof(HasMultipleHomeGroups));
+        OnPropertyChanged(nameof(HomeGroupCount));
+        OnPropertyChanged(nameof(SelectedHomeSubscription));
         OnPropertyChanged(nameof(CurrentGroup));
         OnPropertyChanged(nameof(CurrentGroupCount));
         OnPropertyChanged(nameof(CurrentSubscription));
         OnPropertyChanged(nameof(CommandServers));
-        if (group == null)
+        PingCurrentGroupCommand.NotifyCanExecuteChanged();
+        if (CurrentGroup == null)
             HomeServersOpen = false;
     }
 
@@ -92,6 +174,25 @@ public sealed partial class MainViewModel
 
     [RelayCommand]
     private void ClearHomeServerFilter() => HomeServerFilter = "";
+
+    [RelayCommand]
+    private void ToggleHomeSort() => ServerSort = ServerSort == "ping" ? "order" : "ping";
+
+    [RelayCommand]
+    private void OpenSettingsSection(string? section)
+    {
+        Page = SettingsPageIndex;
+        SettingsPage = section;
+    }
+
+    [RelayCommand]
+    private void CopyPublicIp()
+    {
+        if (string.IsNullOrWhiteSpace(PublicIp) || !System.Net.IPAddress.TryParse(PublicIp, out _))
+            return;
+        System.Windows.Clipboard.SetText(PublicIp);
+        Notice = $"Внешний IP скопирован: {PublicIp}";
+    }
 
     /// <summary>Щелчок по серверу на главной или в Ctrl+K: выбрать его, а если VPN включён — переключиться.</summary>
     [RelayCommand]
@@ -107,6 +208,18 @@ public sealed partial class MainViewModel
         }
         await SwitchServerAsync(item.Profile.Id);
         HomeServersOpen = false;
+    }
+
+    /// <summary>Двойной щелчок по серверу на главной: выбрать и сразу подключиться (если выключен).</summary>
+    [RelayCommand]
+    private async Task PickAndConnectServerAsync(ProfileItem? item)
+    {
+        if (item == null)
+            return;
+        var wasOff = State == UiState.Off;
+        await PickServerAsync(item);
+        if (wasOff && State == UiState.Off && CurrentServer == item)
+            await ToggleConnectAsync();
     }
 
     // ───────────── Командная палитра (Ctrl+K) ─────────────
@@ -183,16 +296,19 @@ public sealed partial class MainViewModel
         return PingCurrentGroupAsync();
     }
 
-    private bool CanPingCurrentGroup() => !IsPinging;
+    private bool CanPingCurrentGroup() => !IsPinging && HomeGroupCount > 0;
 
-    /// <summary>Пинг только серверов этой группы — быстрее, чем всех.</summary>
+    /// <summary>Пинг серверов выбранной на главной группы — быстрее, чем всех подряд.</summary>
     [RelayCommand(CanExecute = nameof(CanPingCurrentGroup))]
-    private Task PingCurrentGroupAsync() =>
-        CurrentGroup is { } g ? CheckDelaysForAsync(Profiles.Where(p => p.Group == g).ToList()) : Task.CompletedTask;
+    private Task PingCurrentGroupAsync()
+    {
+        var list = Profiles.Where(p => MatchesHomeGroup(p, SelectedHomeGroup)).ToList();
+        return list.Count > 0 ? CheckDelaysForAsync(list) : Task.CompletedTask;
+    }
 
     [RelayCommand(CanExecute = nameof(CanUpdateAll))]
     private Task UpdateCurrentSubscriptionAsync() =>
-        CurrentSubscription is { } s ? UpdateSubscriptionsAsync([s.Subscription], quiet: false) : Task.CompletedTask;
+        SelectedHomeSubscription is { } s ? UpdateSubscriptionsAsync([s.Subscription], quiet: false) : Task.CompletedTask;
 
     /// <summary>Тот же порядок внутри группы, что на странице «Серверы» (см. ApplySort).</summary>
     private void SortLikeServerList(ListCollectionView view)

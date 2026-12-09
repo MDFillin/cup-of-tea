@@ -7,13 +7,15 @@
              xmlns:local="clr-namespace:PVpn.App"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
-    <!-- ───────── Маршруты (раздельное туннелирование) ───────── -->
-    <Grid Margin="32,20,32,16" DataContext="{Binding Split}"
-          local:Motion.FadeInOnShow="True" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=3}">
+    <!-- ───────── Маршруты (раздельное туннелирование и исключения) ───────── -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  local:Motion.FadeInOnShow="True" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=3}">
+    <Grid MaxWidth="1240" Margin="32,20,32,24" DataContext="{Binding Split}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel>
@@ -75,7 +77,7 @@
             </StackPanel>
         </Border>
 
-        <Grid Grid.Row="2" Margin="0,16,0,0">
+        <Grid Grid.Row="2" Margin="0,16,0,0" MinHeight="240" MaxHeight="360">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="3*" />
                 <ColumnDefinition Width="16" />
@@ -184,5 +186,39 @@
                 <TextBlock Text="Правила изменились. Применить к текущему подключению?" VerticalAlignment="Center" TextWrapping="Wrap" />
             </DockPanel>
         </Border>
+
+        <!-- Исключения (Direct / мимо VPN) -->
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="20,16" Margin="0,16,0,0"
+                DataContext="{Binding DataContext.DirectBypass, RelativeSource={RelativeSource AncestorType=Window}}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Исключения (Direct / мимо VPN)" FontFamily="{StaticResource Display}" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="Выбранные IP, подсети, домены, порты и процессы идут напрямую, даже при включённом TUN (strict_route)." Style="{StaticResource Sub}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}" AutomationProperties.Name="Исключения (Direct)" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,6" TextWrapping="Wrap"
+                           Text="По одному правилу на строку, # — комментарий. Примеры: 2.56.3.186, 10.0.0.0/8, example.com, .ru, port:22, process:ssh.exe" />
+                <TextBox AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         FontFamily="Cascadia Mono, Consolas" FontSize="13" MinHeight="120" MaxHeight="220"
+                         Padding="10,8" TextWrapping="NoWrap"
+                         AutomationProperties.Name="Список исключений Direct"
+                         Text="{Binding RulesText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="{Binding ValidationError}" Margin="0,8,0,0" TextWrapping="Wrap"
+                           Foreground="{x:Static local:StatusBrushes.Error}"
+                           Visibility="{Binding ValidationError, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                <DockPanel Margin="0,12,0,0">
+                    <ui:Button DockPanel.Dock="Right" Content="Применить" Appearance="Primary" IsEnabled="{Binding CanApply}"
+                               Command="{Binding DataContext.ApplyDirectBypassCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{StaticResource Text2}" TextWrapping="Wrap" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
     </Grid>
+    </ScrollViewer>
 </UserControl>

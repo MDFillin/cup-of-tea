@@ -13,9 +13,6 @@ namespace PVpn.App;
 /// </summary>
 public partial class MainWindow : FluentWindow
 {
-    /// <summary>Размер, под который нарисован интерфейс: окно больше — всё крупнее.</summary>
-    private const double BaseWidth = 1100, BaseHeight = 680;
-
     private readonly MainViewModel vm;
 
     /// <summary>true — закрыть окно по-настоящему (выход из приложения), иначе окно прячется в трей.</summary>
@@ -29,14 +26,6 @@ public partial class MainWindow : FluentWindow
         this.vm = vm;
         DataContext = vm;
         InitializeComponent();
-        SizeChanged += (_, _) => ApplyScale();
-    }
-
-    /// <summary>Интерфейс растёт вместе с окном (одинаково по ширине и высоте), но не мельче 0,9.</summary>
-    private void ApplyScale()
-    {
-        var scale = Math.Clamp(Math.Min(ActualWidth / BaseWidth, ActualHeight / BaseHeight), 0.9, 2.0);
-        Scaled.LayoutTransform = Math.Abs(scale - 1) < 0.01 ? Transform.Identity : new ScaleTransform(scale, scale);
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -58,6 +47,23 @@ public partial class MainWindow : FluentWindow
     }
 
     private void DismissNotice_Click(object sender, RoutedEventArgs e) => vm.Notice = null;
+
+    private void TopBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left)
+            return;
+        if (e.ClickCount == 2 && ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            e.Handled = true;
+            return;
+        }
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            DragMove();
+            e.Handled = true;
+        }
+    }
 
     private void CommandBackdrop_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

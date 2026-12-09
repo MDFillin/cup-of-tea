@@ -389,6 +389,7 @@ public sealed partial class MainViewModel
         {
             SortLikeServerList(groupServers);
         }
+        OnPropertyChanged(nameof(HomeSortLabel));
     }
 
     /// <summary>Пинг после запуска и после обновления подписки, если включено (как «автоматический пинг»).</summary>

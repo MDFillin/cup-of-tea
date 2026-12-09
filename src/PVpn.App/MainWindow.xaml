@@ -10,7 +10,7 @@
                  d:DataContext="{d:DesignInstance local:MainViewModel}"
                  Title="{x:Static local:Brand.Name}"
                  Icon="Assets/pvpn.ico"
-                 Width="1100" Height="680" MinWidth="960" MinHeight="620"
+                 Width="1120" Height="680" MinWidth="1020" MinHeight="620"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
@@ -22,211 +22,236 @@
                  TextOptions.TextFormattingMode="Ideal"
                  TextOptions.TextRenderingMode="ClearType">
     <Grid Background="{StaticResource Bg}">
-        <!-- Всё содержимое растёт вместе с окном (масштаб задаёт MainWindow.xaml.cs) -->
-        <Border x:Name="Scaled" IsEnabled="{Binding IsUsable}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="50" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="26" />
+        </Grid.RowDefinitions>
+
+        <!-- ═════════ Верхняя панель навигации (Top Pill Nav) ═════════ -->
+        <Border Grid.Row="0" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"
+                Padding="18,0,148,0" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
             <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="50" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="26" />
-                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-                <!-- ═════════ Верхняя панель навигации (Top Pill Nav) ═════════ -->
-                <Border Grid.Row="0" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="18,0,136,0">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Бренд + логотип (пять щелчков подряд — пасхалка) -->
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border CornerRadius="8" Padding="1.5" BorderThickness="1">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="BorderBrush" Value="Transparent" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding State}" Value="On">
-                                                <Setter Property="BorderBrush" Value="{StaticResource AccentBorder}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <Grid x:Name="Logo" Width="26" Height="26" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="Logo_MouseLeftButtonUp"
-                                      WindowChrome.IsHitTestVisibleInChrome="True" RenderTransformOrigin="0.5,0.5">
-                                <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
-                                <Image Source="Assets/logo.png" RenderOptions.BitmapScalingMode="HighQuality">
-                                    <Image.Style>
-                                        <Style TargetType="Image">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsWinter}" Value="True">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Image.Style>
-                                </Image>
-                                <!-- Зимний логотип: ледяная рамка со снегом, вместо пара — снежинки -->
-                                <Viewbox Visibility="{Binding IsWinter, Converter={StaticResource BoolToVisibility}}">
-                                    <Canvas Width="256" Height="256">
-                                        <Rectangle Canvas.Left="16" Canvas.Top="16" Width="224" Height="224" RadiusX="54" RadiusY="54" Fill="#0B1118" StrokeThickness="14">
-                                            <Rectangle.Stroke>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="#7DE3F7" Offset="0" />
-                                                    <GradientStop Color="#A5B4FC" Offset="1" />
-                                                </LinearGradientBrush>
-                                            </Rectangle.Stroke>
-                                        </Rectangle>
-                                        <Path Data="M 52,104 H 182 V 122 C 182,176 154,206 117,206 C 80,206 52,176 52,122 Z" Fill="{StaticResource AccentGradient}" />
-                                        <Ellipse Canvas.Left="170" Canvas.Top="110" Width="50" Height="50" StrokeThickness="16" Stroke="#A5B4FC" />
-                                        <Rectangle Canvas.Left="32" Canvas.Top="208" Width="172" Height="14" RadiusX="3" RadiusY="3" Fill="{StaticResource AccentGradient}" />
-                                        <Path Data="M 96,38 V 86 M 75,50 L 117,74 M 75,74 L 117,50" Stroke="#EAF6FF" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                        <Path Data="M 148,56 V 90 M 133,64 L 163,82 M 133,82 L 163,64" Stroke="#EAF6FF" StrokeThickness="8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.85" />
-                                        <Path Fill="#F4FAFF" Data="M 9,74 C 6,32 30,6 70,6 L 176,6 C 196,6 202,24 190,32 C 178,40 166,32 154,40 C 140,48 128,36 114,44 C 100,52 88,40 74,48 C 60,56 50,46 42,58 C 34,70 34,86 26,92 C 16,98 10,88 9,74 Z" />
-                                    </Canvas>
-                                </Viewbox>
-                                </Grid>
-                            </Border>
-                            <Grid Margin="9,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{x:Static local:Brand.Name}" FontFamily="{StaticResource Display}" FontSize="13.5" FontWeight="SemiBold" />
-                                <!-- Зимой на названии — новогодний колпак -->
-                                <Canvas Width="22" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-11,0,0" IsHitTestVisible="False"
-                                        Visibility="{Binding IsWinter, Converter={StaticResource BoolToVisibility}}" RenderTransformOrigin="0.5,0.8">
-                                    <Canvas.RenderTransform><RotateTransform Angle="-16" /></Canvas.RenderTransform>
-                                    <Path Data="M 3,13 C 4,6 9,2 15,3 C 19,3.5 21,7 19.5,11 C 17,8.5 15.5,8.5 14,10 L 14.5,13 Z">
-                                        <Path.Fill>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                <GradientStop Color="#F25555" Offset="0" />
-                                                <GradientStop Color="#C81E2E" Offset="1" />
-                                            </LinearGradientBrush>
-                                        </Path.Fill>
-                                    </Path>
-                                    <Rectangle Canvas.Left="1" Canvas.Top="11.5" Width="16" Height="4.2" RadiusX="2.1" RadiusY="2.1" Fill="#F4FAFF" />
-                                    <Ellipse Canvas.Left="17.5" Canvas.Top="8.5" Width="4.8" Height="4.8" Fill="#F4FAFF" />
-                                </Canvas>
-                            </Grid>
-                        </StackPanel>
-
-                        <!-- Горизонтальная капсула навигации (чистый текст, как в макете) -->
-                        <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
-                                CornerRadius="10" Padding="3" WindowChrome.IsHitTestVisibleInChrome="True">
-                            <ListBox x:Name="Nav" AutomationProperties.AutomationId="Nav" SelectedIndex="{Binding Page}"
-                                     Background="Transparent" BorderThickness="0" Padding="0"
-                                     ItemContainerStyle="{StaticResource TopNavItem}"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                                <ListBox.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ListBox.ItemsPanel>
-                                <ListBoxItem AutomationProperties.Name="Главная">
-                                    <TextBlock Text="Главная" />
-                                </ListBoxItem>
-                                <ListBoxItem AutomationProperties.Name="Серверы">
-                                    <TextBlock>
-                                        <Run Text="Серверы" /><Run Text=" · " Foreground="{StaticResource Text3}" /><Run Text="{Binding ServerCount, Mode=OneWay}" Foreground="{StaticResource Text3}" />
-                                    </TextBlock>
-                                </ListBoxItem>
-                                <ListBoxItem AutomationProperties.Name="Прокси">
-                                    <TextBlock>
-                                        <Run Text="Прокси" /><Run Text=" · " Foreground="{StaticResource Text3}" /><Run Text="{Binding ProxyCount, Mode=OneWay}" Foreground="{StaticResource Text3}" />
-                                    </TextBlock>
-                                </ListBoxItem>
-                                <ListBoxItem AutomationProperties.Name="Маршруты">
-                                    <TextBlock Text="Маршруты" />
-                                </ListBoxItem>
-                                <ListBoxItem AutomationProperties.Name="Настройки">
-                                    <TextBlock Text="Настройки" />
-                                </ListBoxItem>
-                                <ListBoxItem AutomationProperties.Name="Журнал">
-                                    <TextBlock Text="Журнал" />
-                                </ListBoxItem>
-                            </ListBox>
-                        </Border>
-
-                        <!-- Справа: чистая кнопка Ctrl+K -->
-                        <Button Grid.Column="2" Command="{Binding ToggleCommandPaletteCommand}" Cursor="Hand" local:Motion.PressScale="0.96"
-                                ToolTip="Быстрый поиск серверов и команд (Ctrl+K)" AutomationProperties.Name="Быстрый поиск"
-                                VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="Root" Height="28" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
-                                            CornerRadius="8" Padding="10,0">
-                                        <TextBlock Text="Ctrl+K" FontSize="11" Foreground="{StaticResource Text3}" FontWeight="Medium" VerticalAlignment="Center" />
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2}" />
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
-                    </Grid>
-                </Border>
-
-                <!-- ═════════ Страницы ═════════ -->
-                <Grid Grid.Row="1">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <pages:HomePage Grid.Row="0" />
-                    <pages:ServersPage Grid.Row="0" />
-                    <pages:ProxiesPage Grid.Row="0" />
-                    <pages:RoutesPage Grid.Row="0" />
-                    <pages:SettingsPage Grid.Row="0" />
-                    <pages:LogPage Grid.Row="0" />
-
-                    <!-- Сообщения для пользователя (результат импорта, ошибки) -->
-                    <Border Grid.Row="1" Margin="20,0,20,10" Padding="12,7" CornerRadius="10" Background="{StaticResource Surface2}"
-                            BorderBrush="{StaticResource Line}" BorderThickness="1">
+                <!-- Бренд + логотип (пять щелчков подряд — пасхалка) -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding IsUsable}">
+                    <Border CornerRadius="8" Padding="1.5" BorderThickness="1">
                         <Border.Style>
                             <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="Transparent" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    <DataTrigger Binding="{Binding State}" Value="On">
+                                        <Setter Property="BorderBrush" Value="{StaticResource AccentBorder}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <DockPanel>
-                            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="5"
-                                       Click="DismissNotice_Click" ToolTip="Скрыть" AutomationProperties.Name="Скрыть сообщение" />
-                            <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12.5" />
-                        </DockPanel>
+                        <Grid x:Name="Logo" Width="26" Height="26" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="Logo_MouseLeftButtonUp"
+                              RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform><RotateTransform /></Grid.RenderTransform>
+                            <Image Source="Assets/logo.png" RenderOptions.BitmapScalingMode="HighQuality">
+                                <Image.Style>
+                                    <Style TargetType="Image">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsWinter}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Image.Style>
+                            </Image>
+                            <!-- Зимний логотип: ледяная рамка со снегом, вместо пара — снежинки -->
+                            <Viewbox Visibility="{Binding IsWinter, Converter={StaticResource BoolToVisibility}}">
+                                <Canvas Width="256" Height="256">
+                                    <Rectangle Canvas.Left="16" Canvas.Top="16" Width="224" Height="224" RadiusX="54" RadiusY="54" Fill="#0B1118" StrokeThickness="14">
+                                        <Rectangle.Stroke>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#7DE3F7" Offset="0" />
+                                                <GradientStop Color="#A5B4FC" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Rectangle.Stroke>
+                                    </Rectangle>
+                                    <Path Data="M 52,104 H 182 V 122 C 182,176 154,206 117,206 C 80,206 52,176 52,122 Z" Fill="{StaticResource AccentGradient}" />
+                                    <Ellipse Canvas.Left="170" Canvas.Top="110" Width="50" Height="50" StrokeThickness="16" Stroke="#A5B4FC" />
+                                    <Rectangle Canvas.Left="32" Canvas.Top="208" Width="172" Height="14" RadiusX="3" RadiusY="3" Fill="{StaticResource AccentGradient}" />
+                                    <Path Data="M 96,38 V 86 M 75,50 L 117,74 M 75,74 L 117,50" Stroke="#EAF6FF" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    <Path Data="M 148,56 V 90 M 133,64 L 163,82 M 133,82 L 163,64" Stroke="#EAF6FF" StrokeThickness="8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.85" />
+                                    <Path Fill="#F4FAFF" Data="M 9,74 C 6,32 30,6 70,6 L 176,6 C 196,6 202,24 190,32 C 178,40 166,32 154,40 C 140,48 128,36 114,44 C 100,52 88,40 74,48 C 60,56 50,46 42,58 C 34,70 34,86 26,92 C 16,98 10,88 9,74 Z" />
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
                     </Border>
-                </Grid>
+                    <Grid Margin="9,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Static local:Brand.Name}" FontFamily="{StaticResource Display}" FontSize="13.5" FontWeight="SemiBold" />
+                        <!-- Зимой на названии — новогодний колпак -->
+                        <Canvas Width="22" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-11,0,0" IsHitTestVisible="False"
+                                Visibility="{Binding IsWinter, Converter={StaticResource BoolToVisibility}}" RenderTransformOrigin="0.5,0.8">
+                            <Canvas.RenderTransform><RotateTransform Angle="-16" /></Canvas.RenderTransform>
+                            <Path Data="M 3,13 C 4,6 9,2 15,3 C 19,3.5 21,7 19.5,11 C 17,8.5 15.5,8.5 14,10 L 14.5,13 Z">
+                                <Path.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#F25555" Offset="0" />
+                                        <GradientStop Color="#C81E2E" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Path.Fill>
+                            </Path>
+                            <Rectangle Canvas.Left="1" Canvas.Top="11.5" Width="16" Height="4.2" RadiusX="2.1" RadiusY="2.1" Fill="#F4FAFF" />
+                            <Ellipse Canvas.Left="17.5" Canvas.Top="8.5" Width="4.8" Height="4.8" Fill="#F4FAFF" />
+                        </Canvas>
+                    </Grid>
+                </StackPanel>
 
-                <!-- ═════════ Нижняя строка статуса ═════════ -->
-                <Border Grid.Row="2" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="20,0">
-                    <DockPanel VerticalAlignment="Center">
-                        <TextBlock DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Text3}" VerticalAlignment="Center" TextWrapping="NoWrap">
-                            <Run Text="All rights reserved by @kpenkuu4au" /><Run Text=" ♥" Foreground="{StaticResource Heart}" ToolTip="Сделано с любовью и литрами чая" />
-                        </TextBlock>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock FontSize="11" Foreground="{StaticResource Text3}">
-                                <Run Text="{x:Static local:Brand.Name}" /> <Run Text="{Binding AppVersion, Mode=OneWay}" /><Run Text=" · служба" /> <Run Text="{Binding ServiceVersion, Mode=OneWay}" />
-                            </TextBlock>
-                            <TextBlock FontSize="11" Foreground="{StaticResource Text2}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis"
-                                       Visibility="{Binding ConnectedServer, Converter={x:Static local:EmptyToCollapsed.Instance}}">
-                                <Run Text="·" /> <Run Text="{Binding ConnectedServer, Mode=OneWay}" /><Run Text="{Binding IsTunMode, Mode=OneWay, Converter={x:Static local:ModeName.Instance}}" />
-                            </TextBlock>
-                        </StackPanel>
-                    </DockPanel>
+                <!-- Центрированная капсула навигации с иконками -->
+                <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" IsEnabled="{Binding IsUsable}"
+                        Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                        CornerRadius="11" Padding="3">
+                    <ListBox x:Name="Nav" AutomationProperties.AutomationId="Nav" SelectedIndex="{Binding Page}"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             ItemContainerStyle="{StaticResource TopNavItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBoxItem AutomationProperties.Name="Главная">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Home24" Style="{StaticResource TopNavIcon}" />
+                                <TextBlock Text="Главная" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem AutomationProperties.Name="Серверы">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Earth24" Style="{StaticResource TopNavIcon}" />
+                                <TextBlock VerticalAlignment="Center">
+                                    <Run Text="Серверы" /><Run Text=" · " Foreground="{StaticResource Text3}" /><Run Text="{Binding ServerCount, Mode=OneWay}" Foreground="{StaticResource Text3}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem AutomationProperties.Name="Прокси">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="PlugConnected24" Style="{StaticResource TopNavIcon}" />
+                                <TextBlock VerticalAlignment="Center">
+                                    <Run Text="Прокси" /><Run Text=" · " Foreground="{StaticResource Text3}" /><Run Text="{Binding ProxyCount, Mode=OneWay}" Foreground="{StaticResource Text3}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem AutomationProperties.Name="Маршруты">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="ArrowSplit24" Style="{StaticResource TopNavIcon}" />
+                                <TextBlock Text="Маршруты" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem AutomationProperties.Name="Настройки">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Settings24" Style="{StaticResource TopNavIcon}" />
+                                <TextBlock Text="Настройки" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem AutomationProperties.Name="Журнал">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="DocumentText24" Style="{StaticResource TopNavIcon}" />
+                                <TextBlock Text="Журнал" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ListBoxItem>
+                    </ListBox>
                 </Border>
+
+                <!-- Кнопка быстрого поиска (Ctrl+K) -->
+                <Button x:Name="SearchTriggerButton" Grid.Column="2" Command="{Binding ToggleCommandPaletteCommand}" Cursor="Hand" local:Motion.PressScale="0.96"
+                        IsEnabled="{Binding IsUsable}"
+                        ToolTip="Быстрый поиск серверов и команд (Ctrl+K)" AutomationProperties.Name="Быстрый поиск"
+                        VerticalAlignment="Center">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Root" Height="30" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                                    CornerRadius="9" Padding="10,0,6,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Search24" FontSize="13" Foreground="{StaticResource Text3}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Поиск…" FontSize="12" Foreground="{StaticResource Text2}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="5" Padding="5,1" VerticalAlignment="Center">
+                                        <TextBlock Text="Ctrl+K" FontSize="10.5" Foreground="{StaticResource Text3}" FontWeight="Medium" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2}" />
+                                    <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource AccentBorder}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
             </Grid>
         </Border>
 
-        <!-- Командная палитра (Ctrl+K) -->
-        <Grid Visibility="{Binding CommandPaletteOpen, Converter={StaticResource BoolToVisibility}}" local:Motion.FadeInOnShow="True">
+        <!-- Кнопки управления окном (справа, не перекрывают навигацию) -->
+        <ui:TitleBar x:Name="TitleBar" Grid.Row="0" HorizontalAlignment="Right" Width="138" Height="50" ShowHelp="False" />
+
+        <!-- ═════════ Страницы ═════════ -->
+        <Grid Grid.Row="1" IsEnabled="{Binding IsUsable}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <pages:HomePage Grid.Row="0" />
+            <pages:ServersPage Grid.Row="0" />
+            <pages:ProxiesPage Grid.Row="0" />
+            <pages:RoutesPage Grid.Row="0" />
+            <pages:SettingsPage Grid.Row="0" />
+            <pages:LogPage Grid.Row="0" />
+
+            <!-- Сообщения для пользователя (результат импорта, ошибки) -->
+            <Border Grid.Row="1" Margin="20,0,20,10" Padding="12,7" CornerRadius="10" Background="{StaticResource Surface2}"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="5"
+                               Click="DismissNotice_Click" ToolTip="Скрыть" AutomationProperties.Name="Скрыть сообщение" />
+                    <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12.5" />
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═════════ Нижняя строка статуса ═════════ -->
+        <Border Grid.Row="2" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="20,0" IsEnabled="{Binding IsUsable}">
+            <DockPanel VerticalAlignment="Center">
+                <TextBlock DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Text3}" VerticalAlignment="Center" TextWrapping="NoWrap">
+                    <Run Text="All rights reserved by @kpenkuu4au" /><Run Text=" ♥" Foreground="{StaticResource Heart}" ToolTip="Сделано с любовью и литрами чая" />
+                </TextBlock>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock FontSize="11" Foreground="{StaticResource Text3}">
+                        <Run Text="{x:Static local:Brand.Name}" /> <Run Text="{Binding AppVersion, Mode=OneWay}" /><Run Text=" · служба" /> <Run Text="{Binding ServiceVersion, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock FontSize="11" Foreground="{StaticResource Text2}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding ConnectedServer, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                        <Run Text="·" /> <Run Text="{Binding ConnectedServer, Mode=OneWay}" /><Run Text="{Binding IsTunMode, Mode=OneWay, Converter={x:Static local:ModeName.Instance}}" />
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Командная палитра (Ctrl+K) — не перекрывает TitleBar и кнопки окна -->
+        <Grid Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding CommandPaletteOpen, Converter={StaticResource BoolToVisibility}}" local:Motion.FadeInOnShow="True">
             <Border Background="#AA000000" MouseLeftButtonDown="CommandBackdrop_MouseLeftButtonDown" />
             <Border Style="{StaticResource Card}" Background="{StaticResource Surface}" Width="520" MaxHeight="440"
-                    Margin="24,72,24,24" VerticalAlignment="Top" HorizontalAlignment="Center" Padding="14">
+                    Margin="24,22,24,24" VerticalAlignment="Top" HorizontalAlignment="Center" Padding="14">
                 <Border.Effect>
                     <DropShadowEffect Color="#000000" BlurRadius="32" ShadowDepth="8" Opacity="0.6" />
                 </Border.Effect>
@@ -302,8 +327,8 @@
             </Border>
         </Grid>
 
-        <!-- Обязательное обновление: перекрывает всё окно, пока программа не обновлена (MainViewModel.Update) -->
-        <Grid Background="#F2080A09" Visibility="{Binding RequiredUpdate, Converter={x:Static local:NullToCollapsed.Instance}}" local:Motion.FadeInOnShow="True">
+        <!-- Обязательное обновление: перекрывает контент окна, оставляя рабочими кнопки TitleBar -->
+        <Grid Grid.Row="1" Grid.RowSpan="2" Background="#F2080A09" Visibility="{Binding RequiredUpdate, Converter={x:Static local:NullToCollapsed.Instance}}" local:Motion.FadeInOnShow="True">
             <Border Style="{StaticResource Card}" Background="{StaticResource Surface}" MaxWidth="580" Margin="40"
                     Padding="34,30" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>
@@ -332,8 +357,5 @@
                 </StackPanel>
             </Border>
         </Grid>
-
-        <!-- Кнопки окна и перетаскивание — поверх, без масштаба -->
-        <ui:TitleBar x:Name="TitleBar" VerticalAlignment="Top" Height="50" ShowHelp="False" />
     </Grid>
 </ui:FluentWindow>

@@ -314,6 +314,7 @@ internal sealed class TunSession
             DirectCidrs = NetworkInfo.GetPublicLocalSubnets(InterfaceName),
             DirectDns = AdapterDns(Physical.Index),
             SplitTunnel = options.SplitTunnel,
+            DirectBypass = options.DirectBypass,
             Dns = DnsRules.Resolve(options.Dns),
             DnsViaProxy = DnsViaProxy(Profile, options),
         });
@@ -374,15 +375,19 @@ internal sealed class TunSession
     }
 
     /// <summary>
-    /// Новые правила раздельного туннелирования (уже проверенные): перезапускается только sing-box.
+    /// Новые правила раздельного туннелирования и исключений (уже проверенные): перезапускается только sing-box.
     /// xray, маршрут к серверу и kill switch остаются — пока sing-box поднимается, трафик мимо туннеля закрыт.
     /// </summary>
-    public async Task ReconfigureAsync(SplitTunnelOptions? split, CancellationToken ct)
+    public async Task ReconfigureAsync(SplitTunnelOptions? split, DirectBypassOptions? directBypass, CancellationToken ct)
     {
-        options = options with { SplitTunnel = split };
-        log.Info("Раздельное туннелирование: " + Describe(split) + ", перезапускаю sing-box");
+        options = options with { SplitTunnel = split, DirectBypass = directBypass };
+        log.Info($"Раздельное туннелирование: {Describe(split)}; исключения: {DescribeBypass(directBypass)}, перезапускаю sing-box");
         await RestartSingBoxAsync(ct).ConfigureAwait(false);
     }
+
+    internal static string DescribeBypass(DirectBypassOptions? db) => db is null or { IsEmpty: true }
+        ? "выключены"
+        : $"IP: {db.IpCidrs.Count}, доменов: {db.Domains.Count}, портов: {db.Ports.Count}, процессов: {db.Processes.Count}";
 
     internal static string Describe(SplitTunnelOptions? split) => split is null or { IsEffective: false }
         ? "выключено"

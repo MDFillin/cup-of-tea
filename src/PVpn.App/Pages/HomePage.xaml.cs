@@ -40,4 +40,14 @@ public partial class HomePage : UserControl
         if (ReferenceEquals(e.OriginalSource, Root) && Snow.IsVisible)
             Snow.Burst(e.GetPosition(Snow));
     }
+
+    /// <summary>Двойной щелчок по серверу в быстром списке: выбрать и сразу подключиться.</summary>
+    private void ServerRow_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ProfileItem item })
+        {
+            subscribed?.PickAndConnectServerCommand.Execute(item);
+            e.Handled = true;
+        }
+    }
 }

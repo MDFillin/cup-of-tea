@@ -11,7 +11,7 @@
     <!-- ───────── Настройки ───────── -->
     <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto"
                   local:Motion.FadeInOnShow="True" Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=4}">
-        <Grid Margin="32,20,32,24">
+        <Grid MaxWidth="960" Margin="32,20,32,24">
             <!-- Список настроек -->
             <StackPanel local:Motion.FadeInOnShow="True" Visibility="{Binding SettingsPage, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=none}">
                 <TextBlock Text="Настройки" Style="{StaticResource H1}" />

@@ -43,6 +43,9 @@ public sealed record XrayOptions
     /// </summary>
     public SplitTunnelOptions? SplitTunnel { get; init; }
 
+    /// <summary>Исключения (Direct / мимо VPN) в режиме прокси: IP/CIDR, домены и порты (процессы работают только в TUN).</summary>
+    public DirectBypassOptions? DirectBypass { get; init; }
+
     /// <summary>
     /// Для серверов с полным конфигом из подписки (<see cref="XrayConfigProfile"/>): применять их маршруты
     /// (российские сайты напрямую и т. п.). false — всё через сервер, кроме локальных сетей.
@@ -144,6 +147,15 @@ public static class XrayConfigBuilder
             new JsonObject { ["type"] = "field", ["domain"] = new JsonArray("localhost"), ["outboundTag"] = "direct" },
             new JsonObject { ["type"] = "field", ["ip"] = ToJsonArray(PrivateCidrs), ["outboundTag"] = "direct" },
         };
+        if (options.DirectBypass is { IsEmpty: false } db)
+        {
+            if (db.IpCidrs.Count > 0)
+                rules.Add(new JsonObject { ["type"] = "field", ["ip"] = ToJsonArray(db.IpCidrs), ["outboundTag"] = "direct" });
+            if (db.Domains.Count > 0)
+                rules.Add(new JsonObject { ["type"] = "field", ["domain"] = ToJsonArray(db.Domains.Select(d => "domain:" + d)), ["outboundTag"] = "direct" });
+            if (db.Ports.Count > 0)
+                rules.Add(new JsonObject { ["type"] = "field", ["port"] = string.Join(',', db.Ports), ["outboundTag"] = "direct" });
+        }
         if (options.SplitTunnel is { IsEffective: true } split)
         {
             var onlySelected = split.Mode == SplitTunnelMode.OnlySelected;

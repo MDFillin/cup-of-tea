@@ -259,14 +259,15 @@
     <!-- ───── Верхнее меню (капсулы) ───── -->
     <Style x:Key="TopNavItem" TargetType="ListBoxItem">
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
         <Setter Property="local:Motion.PressScale" Value="0.97" />
         <Setter Property="Foreground" Value="{StaticResource Text2}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Root" Height="28" CornerRadius="7" Padding="11,0" Margin="1,0" Background="Transparent">
+                    <Border x:Name="Root" Height="30" CornerRadius="8" Padding="10,0" Margin="1,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -276,8 +277,9 @@
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface3}" />
-                            <Setter Property="Foreground" Value="{StaticResource Accent}" />
-                            <Setter Property="FontWeight" Value="Medium" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource AccentBorder}" />
+                            <Setter Property="Foreground" Value="{StaticResource Text1}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -285,7 +287,7 @@
         </Setter>
     </Style>
     <Style x:Key="TopNavIcon" TargetType="ui:SymbolIcon">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Margin" Value="0,0,5,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Style.Triggers>
