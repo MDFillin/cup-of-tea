@@ -134,7 +134,10 @@ public sealed partial class MainViewModel
             return;
         data.RemoveSubscription(item.Subscription.Id);
         TrySaveProfiles();
-        SelectedProfile = null;
+        if (SelectedProfile?.Profile.SubscriptionId == item.Subscription.Id)
+            SelectedProfile = null;
+        if (SelectedServer?.Profile.SubscriptionId == item.Subscription.Id)
+            SelectedServer = null;
         LoadProfiles();
     }
 

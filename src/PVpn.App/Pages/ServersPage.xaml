@@ -29,9 +29,9 @@
                            ToolTip="Задержка через каждый сервер (настоящий запрос через VPN)" />
             </WrapPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                <ui:Button Icon="{ui:SymbolIcon Edit24}" Margin="8,0,0,0" Command="{Binding EditProfileCommand}" AutomationProperties.Name="Изменить сервер" ToolTip="Изменить имя или ссылку сервера" />
-                <ui:Button Icon="{ui:SymbolIcon Share24}" Margin="8,0,0,0" Command="{Binding ShowQrCommand}" AutomationProperties.Name="QR сервера" ToolTip="Показать сервер QR-кодом (для телефона)" />
-                <ui:Button Icon="{ui:SymbolIcon Delete24}" Margin="8,0,0,0" Command="{Binding DeleteProfileCommand}" AutomationProperties.Name="Удалить сервер" ToolTip="Удалить сервер" />
+                <ui:Button Icon="{ui:SymbolIcon Edit24}" Margin="8,0,0,0" Command="{Binding EditServerCommand}" AutomationProperties.Name="Изменить сервер" ToolTip="Изменить имя или ссылку сервера" />
+                <ui:Button Icon="{ui:SymbolIcon Share24}" Margin="8,0,0,0" Command="{Binding ShowServerQrCommand}" AutomationProperties.Name="QR сервера" ToolTip="Показать сервер QR-кодом (для телефона)" />
+                <ui:Button Icon="{ui:SymbolIcon Delete24}" Margin="8,0,0,0" Command="{Binding DeleteServerCommand}" AutomationProperties.Name="Удалить сервер" ToolTip="Удалить сервер" />
             </StackPanel>
         </Grid>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
@@ -48,7 +48,7 @@
         <Border Style="{StaticResource Card}" Padding="6">
             <Grid>
                 <!-- Прокрутка по пикселям: с группами иначе список прыгает целыми группами -->
-                <ListBox x:Name="ServerList" ItemsSource="{Binding ProfilesView}" SelectedItem="{Binding SelectedProfile}" PreviewMouseLeftButtonDown="ServerList_PreviewMouseLeftButtonDown"
+                <ListBox x:Name="ServerList" ItemsSource="{Binding ProfilesView}" SelectedItem="{Binding SelectedServer}" PreviewMouseLeftButtonDown="ServerList_PreviewMouseLeftButtonDown"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.ScrollUnit="Pixel" Background="Transparent" BorderThickness="0">
                     <!-- Группа (подписка или «Свои») сворачивается щелчком по заголовку; состояние запоминается -->
                     <ListBox.GroupStyle>

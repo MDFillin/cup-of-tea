@@ -51,9 +51,19 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Предупреждения службы о текущем подключении (без скрытых крестиком).</summary>
     public ObservableCollection<string> Warnings { get; } = [];
 
+    /// <summary>Активный/выбранный для подключения узел (Главная, трей, кнопка «Подключить»).</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DeleteProfileCommand), nameof(ShowQrCommand), nameof(EditProfileCommand), nameof(CopyProxyLinkCommand))]
     private ProfileItem? selectedProfile;
+
+    /// <summary>Выделенный сервер в списке на вкладке «Серверы» (удаление, правка, QR).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DeleteServerCommand), nameof(ShowServerQrCommand), nameof(EditServerCommand))]
+    private ProfileItem? selectedServer;
+
+    /// <summary>Выделенный прокси в списке на вкладке «Прокси» (удаление, правка, копирование, QR).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DeleteProxyCommand), nameof(ShowProxyQrCommand), nameof(EditProxyCommand), nameof(CopyProxyLinkCommand))]
+    private ProfileItem? selectedProxy;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProxyMode), nameof(ModeDescription), nameof(CanProtectBeforeLogin), nameof(HomeStatusDetail))]

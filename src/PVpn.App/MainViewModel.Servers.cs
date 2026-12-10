@@ -24,6 +24,8 @@ public sealed partial class MainViewModel
 {
     // ───────────── Серверы ─────────────
 
+    private bool loadingProfiles;
+
     private void LoadProfiles()
     {
         try
@@ -36,15 +38,31 @@ public sealed partial class MainViewModel
             data = new ProfileData();
         }
         var selectedId = SelectedProfile?.Profile.Id ?? data.SelectedId;
-        Profiles.Clear();
-        for (var i = 0; i < data.Profiles.Count; i++)
+        var selectedServerId = SelectedServer?.Profile.Id;
+        var selectedProxyId = SelectedProxy?.Profile.Id;
+
+        loadingProfiles = true;
+        try
         {
-            var p = data.Profiles[i];
-            Profiles.Add(new ProfileItem(p, data.Subscriptions.FirstOrDefault(s => s.Id == p.SubscriptionId)?.Name, i));
+            Profiles.Clear();
+            for (var i = 0; i < data.Profiles.Count; i++)
+            {
+                var p = data.Profiles[i];
+                Profiles.Add(new ProfileItem(p, data.Subscriptions.FirstOrDefault(s => s.Id == p.SubscriptionId)?.Name, i));
+            }
+            foreach (var auto in BuildAutoItems())
+                Profiles.Add(auto);
+
+            SelectedProfile = Profiles.FirstOrDefault(p => p.Profile.Id == selectedId) ?? Profiles.FirstOrDefault();
+            SelectedServer = (selectedServerId != null ? Profiles.FirstOrDefault(p => !p.IsProxy && p.Profile.Id == selectedServerId) : null)
+                             ?? (SelectedProfile is { IsProxy: false } sp ? sp : Profiles.FirstOrDefault(p => !p.IsProxy));
+            SelectedProxy = (selectedProxyId != null ? Profiles.FirstOrDefault(p => p.IsProxy && p.Profile.Id == selectedProxyId) : null)
+                            ?? (SelectedProfile is { IsProxy: true } pp ? pp : Profiles.FirstOrDefault(p => p.IsProxy));
         }
-        foreach (var auto in BuildAutoItems())
-            Profiles.Add(auto);
-        SelectedProfile = Profiles.FirstOrDefault(p => p.Profile.Id == selectedId) ?? Profiles.FirstOrDefault();
+        finally
+        {
+            loadingProfiles = false;
+        }
         OnPropertyChanged(nameof(ServerCount));
         OnPropertyChanged(nameof(ProxyCount));
         proxiesView?.Refresh();
@@ -52,22 +70,17 @@ public sealed partial class MainViewModel
         RefreshHomeGroup();
     }
 
-    /// <summary>
-    /// Пока VPN включён или подключается, выделение в списке стоит на его сервере: одиночный щелчок по другому
-    /// серверу его не переносит (переключает только двойной щелчок, <see cref="SwitchServerAsync"/>).
-    /// </summary>
-    partial void OnSelectedProfileChanged(ProfileItem? oldValue, ProfileItem? newValue)
-    {
-        if (!movingSelection && oldValue != null && newValue != null && State is UiState.On or UiState.Busy)
-        {
-            var active = Profiles.FirstOrDefault(p => ProfileData.PlainName(p.Profile.Name) == ConnectedServer) ?? oldValue;
-            if (newValue != active)
-            {
-                System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => MoveSelection(active));
-                return;
-            }
-        }
+    partial void OnSelectedProfileChanged(ProfileItem? oldValue, ProfileItem? newValue) =>
         OnSelectedProfileChangedCore(newValue);
+
+    /// <summary>
+    /// Пока VPN выключен, выбор строки на вкладке «Серверы» сразу ставит её активным узлом для «Подключить».
+    /// Пока VPN включён — выделение в списке свободно (можно удалить или поправить другой сервер), а активный узел не сбивается.
+    /// </summary>
+    partial void OnSelectedServerChanged(ProfileItem? value)
+    {
+        if (!loadingProfiles && !movingSelection && value != null && State == UiState.Off)
+            SelectedProfile = value;
     }
 
     private bool movingSelection;
@@ -78,6 +91,10 @@ public sealed partial class MainViewModel
         try
         {
             SelectedProfile = item;
+            if (item.IsProxy)
+                SelectedProxy = item;
+            else
+                SelectedServer = item;
         }
         finally
         {
@@ -203,10 +220,23 @@ public sealed partial class MainViewModel
         Import(string.Join(Environment.NewLine, codes));
     }
 
-    [RelayCommand(CanExecute = nameof(CanShowQr))]
-    private void EditProfile()
+    // У сервера с полным конфигом из подписки ссылки нет — ни QR, ни правки ссылки.
+    private bool CanEditServer() => SelectedServer is { IsProxy: false, Profile: not XrayConfigProfile };
+
+    [RelayCommand(CanExecute = nameof(CanEditServer))]
+    private void EditServer() => EditProfileItem(SelectedServer);
+
+    [RelayCommand(CanExecute = nameof(CanEditServer))]
+    private void ShowServerQr() => ShowQrFor(SelectedServer);
+
+    private bool CanDeleteServer() => SelectedServer is { IsProxy: false, IsAuto: false };
+
+    [RelayCommand(CanExecute = nameof(CanDeleteServer))]
+    private void DeleteServer() => DeleteProfileItem(SelectedServer);
+
+    private void EditProfileItem(ProfileItem? item)
     {
-        if (SelectedProfile is not { } item)
+        if (item == null || item.IsAuto)
             return;
         var dialog = new EditProfileWindow(item.Profile, item.Profile.SubscriptionId != null) { Owner = Application.Current.MainWindow };
         if (dialog.ShowDialog() != true || dialog.Result is not { } edited)
@@ -216,17 +246,16 @@ public sealed partial class MainViewModel
             return;
         data.Profiles[index] = edited;
         if (TrySaveProfiles())
-            Notice = State == UiState.On && ConnectedServer == item.Name ? "Сервер изменён. Новая ссылка подействует при следующем подключении." : "Сервер изменён.";
+        {
+            var what = edited is ProxyProfile ? "Прокси изменён" : "Сервер изменён";
+            Notice = State == UiState.On && ConnectedServer == item.Name ? $"{what}. Новая ссылка подействует при следующем подключении." : $"{what}.";
+        }
         LoadProfiles();
     }
 
-    // У сервера с полным конфигом из подписки ссылки нет — ни QR, ни правки ссылки.
-    private bool CanShowQr() => SelectedProfile is { Profile: not XrayConfigProfile };
-
-    [RelayCommand(CanExecute = nameof(CanShowQr))]
-    private void ShowQr()
+    private void ShowQrFor(ProfileItem? item)
     {
-        if (SelectedProfile is not { } item)
+        if (item == null || item.Profile is XrayConfigProfile)
             return;
         new QrWindow(item.Name, item.Profile.SourceLink) { Owner = Application.Current.MainWindow }.ShowDialog();
     }
@@ -246,7 +275,19 @@ public sealed partial class MainViewModel
             return;
         LoadProfiles();
         if (last != null)
-            SelectedProfile = Profiles.FirstOrDefault(i => string.Equals(i.Profile.Name, last.Name, StringComparison.OrdinalIgnoreCase));
+        {
+            var item = Profiles.FirstOrDefault(i => i.Profile.Id == last.Id)
+                       ?? Profiles.FirstOrDefault(i => !i.IsProxy && string.Equals(i.Profile.Name, last.Name, StringComparison.OrdinalIgnoreCase));
+            if (item != null)
+            {
+                if (item.IsProxy)
+                    SelectedProxy = item;
+                else
+                    SelectedServer = item;
+                if (State == UiState.Off)
+                    SelectedProfile = item;
+            }
+        }
 
         var sb = new StringBuilder();
         sb.Append(result.Profiles.Count == 0 ? "Ссылок не найдено." : $"Серверов: новых {added}, обновлено {result.Profiles.Count - added}.");
@@ -257,20 +298,24 @@ public sealed partial class MainViewModel
         Notice = sb.ToString();
     }
 
-    private bool CanDeleteProfile() => SelectedProfile is { IsAuto: false };
-
-    [RelayCommand(CanExecute = nameof(CanDeleteProfile))]
-    private void DeleteProfile()
+    internal void DeleteProfileItem(ProfileItem? item)
     {
-        if (SelectedProfile is not { } item)
+        if (item == null || item.IsAuto)
             return;
-        if (MessageBox.Show($"Удалить сервер «{item.Name}»?", Brand.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        var kind = item.IsProxy ? "прокси" : "сервер";
+        var activeWarn = IsActive && ConnectedServer == item.Name ? "\n\nСейчас вы к нему подключены." : "";
+        if (MessageBox.Show($"Удалить {kind} «{item.Name}»?{activeWarn}", Brand.Name, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         data.Profiles.RemoveAll(p => p.Id == item.Profile.Id);
         if (data.SelectedId == item.Profile.Id)
             data.SelectedId = null;
+        if (SelectedProfile?.Profile.Id == item.Profile.Id)
+            SelectedProfile = null;
+        if (SelectedServer?.Profile.Id == item.Profile.Id)
+            SelectedServer = null;
+        if (SelectedProxy?.Profile.Id == item.Profile.Id)
+            SelectedProxy = null;
         TrySaveProfiles();
-        SelectedProfile = null;
         LoadProfiles();
     }
 

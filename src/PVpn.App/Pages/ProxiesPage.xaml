@@ -67,17 +67,17 @@
             <ui:TextBox Grid.Column="1" Margin="10,0,0,0" PlaceholderText="Поиск по имени или адресу" Icon="{ui:SymbolIcon Search24}"
                         Text="{Binding ProxyFilter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Поиск прокси" />
             <StackPanel Grid.Column="2" Orientation="Horizontal">
-                <ui:Button Icon="{ui:SymbolIcon Edit24}" Margin="8,0,0,0" Command="{Binding EditProfileCommand}" AutomationProperties.Name="Изменить прокси" ToolTip="Изменить имя или ссылку прокси" />
+                <ui:Button Icon="{ui:SymbolIcon Edit24}" Margin="8,0,0,0" Command="{Binding EditProxyCommand}" AutomationProperties.Name="Изменить прокси" ToolTip="Изменить имя или ссылку прокси" />
                 <ui:Button Icon="{ui:SymbolIcon Copy24}" Margin="8,0,0,0" Command="{Binding CopyProxyLinkCommand}" AutomationProperties.Name="Копировать ссылку" ToolTip="Скопировать ссылку прокси" />
-                <ui:Button Icon="{ui:SymbolIcon Share24}" Margin="8,0,0,0" Command="{Binding ShowQrCommand}" AutomationProperties.Name="QR прокси" ToolTip="Показать прокси QR-кодом" />
-                <ui:Button Icon="{ui:SymbolIcon Delete24}" Margin="8,0,0,0" Command="{Binding DeleteProfileCommand}" AutomationProperties.Name="Удалить прокси" ToolTip="Удалить прокси" />
+                <ui:Button Icon="{ui:SymbolIcon Share24}" Margin="8,0,0,0" Command="{Binding ShowProxyQrCommand}" AutomationProperties.Name="QR прокси" ToolTip="Показать прокси QR-кодом" />
+                <ui:Button Icon="{ui:SymbolIcon Delete24}" Margin="8,0,0,0" Command="{Binding DeleteProxyCommand}" AutomationProperties.Name="Удалить прокси" ToolTip="Удалить прокси" />
             </StackPanel>
         </Grid>
 
         <!-- Список прокси -->
         <Border Style="{StaticResource Card}" Padding="6">
             <Grid>
-                <ListBox x:Name="ProxyList" ItemsSource="{Binding ProxiesView}" SelectedItem="{Binding SelectedProfile}" PreviewMouseLeftButtonDown="ProxyList_PreviewMouseLeftButtonDown"
+                <ListBox x:Name="ProxyList" ItemsSource="{Binding ProxiesView}" SelectedItem="{Binding SelectedProxy}" PreviewMouseLeftButtonDown="ProxyList_PreviewMouseLeftButtonDown"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.ScrollUnit="Pixel" Background="Transparent" BorderThickness="0">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">

@@ -69,6 +69,10 @@ internal sealed class EditProfileWindow : Window
         try
         {
             var parsed = LinkParser.Parse(linkBox.Text.Trim());
+            if (original is ProxyProfile && parsed is not ProxyProfile)
+                throw new LinkParseException("Для прокси нужна ссылка socks5://, http:// или https://");
+            if (original is not ProxyProfile && parsed is ProxyProfile)
+                throw new LinkParseException("Ссылки прокси (socks5://, http://, https://) добавляются на вкладке «Прокси»");
             var name = string.IsNullOrWhiteSpace(nameBox.Text) ? parsed.Name : nameBox.Text.Trim();
             Result = parsed with
             {

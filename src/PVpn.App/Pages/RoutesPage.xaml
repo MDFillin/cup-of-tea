@@ -67,8 +67,8 @@
                 </Grid>
                 <Border Style="{StaticResource SegmentBox}" Background="{StaticResource Bg}" Margin="0,14,0,0">
                     <UniformGrid Columns="2">
-                        <RadioButton Style="{StaticResource Segment}" Content="Всё через VPN, кроме выбранного" IsChecked="{Binding IsExcludeMode}" GroupName="SplitMode" />
-                        <RadioButton Style="{StaticResource Segment}" Content="Через VPN только выбранное" IsChecked="{Binding IsOnlyMode}" GroupName="SplitMode" />
+                        <RadioButton Style="{StaticResource Segment}" Content="Всё через VPN, кроме выбранного" IsChecked="{Binding IsExcludeMode}" />
+                        <RadioButton Style="{StaticResource Segment}" Content="Через VPN только выбранное" IsChecked="{Binding IsOnlyMode}" />
                     </UniformGrid>
                 </Border>
                 <TextBlock Text="⚠ Список пуст — пока ничего не выбрано, весь трафик идёт напрямую, без VPN." Margin="0,8,0,0"

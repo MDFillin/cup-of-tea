@@ -24,6 +24,7 @@ public partial class App : Application
     private GlobalHotkey? hotkey;
     private bool trayHintShown;
     private bool exiting;
+    private bool themeReopenPending;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -214,9 +215,18 @@ public partial class App : Application
         vm.IsWinter = Themes.Winter == true;
     }
 
-    /// <summary>Оформление или палитру сменили в настройках: окно открывается заново (на том же месте и той же странице).</summary>
+    /// <summary>Оформление или палитру сменили в настройках: откладываем переоткрытие за пределы обработчика клика/списка.</summary>
     private void ReopenWithTheme()
     {
+        if (vm == null || exiting || themeReopenPending)
+            return;
+        themeReopenPending = true;
+        Dispatcher.BeginInvoke(ApplyReopenWithTheme, DispatcherPriority.Background);
+    }
+
+    private void ApplyReopenWithTheme()
+    {
+        themeReopenPending = false;
         if (vm == null || exiting || (Themes.Winter == vm.WantsWinter && Themes.PaletteKey == vm.ActivePalette))
             return;
         if (window is not { } old)
@@ -225,9 +235,15 @@ public partial class App : Application
             return;
         }
         var (left, top, width, height, maximized, visible) = (old.Left, old.Top, old.Width, old.Height, old.WindowState == WindowState.Maximized, old.IsVisible);
+        // Закрываем и отвязываем старое окно от vm ДО создания нового, чтобы в одном процессе не жили два MainWindow с одним DataContext.
         window = null;
         old.HiddenToTray -= OnHiddenToTray;
         old.AllowClose = true;
+        old.DataContext = null;
+        if (ReferenceEquals(MainWindow, old))
+            MainWindow = null;
+        old.Close();
+
         var w = EnsureWindow();
         w.WindowStartupLocation = WindowStartupLocation.Manual;
         (w.Left, w.Top, w.Width, w.Height) = (left, top, width, height);
@@ -235,7 +251,6 @@ public partial class App : Application
             w.WindowState = WindowState.Maximized;
         if (visible)
             ShowMainWindow();
-        old.Close();
     }
 
     private void OnHiddenToTray()
@@ -260,6 +275,7 @@ public partial class App : Application
         window = null;
         w.HiddenToTray -= OnHiddenToTray;
         w.AllowClose = true;
+        w.DataContext = null;
         w.Close();
         if (ReferenceEquals(MainWindow, w))
             MainWindow = null;
@@ -294,6 +310,7 @@ public partial class App : Application
             if (window != null)
             {
                 window.AllowClose = true;
+                window.DataContext = null;
                 window.Close();
             }
         });

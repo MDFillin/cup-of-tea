@@ -53,6 +53,24 @@ public sealed partial class MainViewModel
 
     partial void OnProxyFilterChanged(string value) => proxiesView?.Refresh();
 
+    /// <summary>Пока VPN выключен, выбор строки на вкладке «Прокси» сразу ставит её активным узлом для «Подключить».</summary>
+    partial void OnSelectedProxyChanged(ProfileItem? value)
+    {
+        if (!loadingProfiles && !movingSelection && value != null && State == UiState.Off)
+            SelectedProfile = value;
+    }
+
+    private bool CanActOnProxy() => SelectedProxy is { IsProxy: true, IsAuto: false };
+
+    [RelayCommand(CanExecute = nameof(CanActOnProxy))]
+    private void EditProxy() => EditProfileItem(SelectedProxy);
+
+    [RelayCommand(CanExecute = nameof(CanActOnProxy))]
+    private void ShowProxyQr() => ShowQrFor(SelectedProxy);
+
+    [RelayCommand(CanExecute = nameof(CanActOnProxy))]
+    private void DeleteProxy() => DeleteProfileItem(SelectedProxy);
+
     [RelayCommand]
     private void AddProxy()
     {
@@ -81,8 +99,14 @@ public sealed partial class MainViewModel
             if (!TrySaveProfiles())
                 return;
             LoadProfiles();
-            SelectedProfile = Profiles.FirstOrDefault(i => i.Profile.Id == profile.Id)
-                              ?? Profiles.FirstOrDefault(i => string.Equals(i.Profile.Name, profile.Name, StringComparison.OrdinalIgnoreCase));
+            var item = Profiles.FirstOrDefault(i => i.Profile.Id == profile.Id)
+                       ?? Profiles.FirstOrDefault(i => i.IsProxy && string.Equals(i.Profile.Name, profile.Name, StringComparison.OrdinalIgnoreCase));
+            if (item != null)
+            {
+                SelectedProxy = item;
+                if (State == UiState.Off)
+                    SelectedProfile = item;
+            }
             NewProxyHost = "";
             NewProxyPort = "";
             NewProxyUsername = "";
@@ -151,7 +175,16 @@ public sealed partial class MainViewModel
             return;
         LoadProfiles();
         if (last != null)
-            SelectedProfile = Profiles.FirstOrDefault(i => string.Equals(i.Profile.Name, last.Name, StringComparison.OrdinalIgnoreCase));
+        {
+            var item = Profiles.FirstOrDefault(i => i.Profile.Id == last.Id)
+                       ?? Profiles.FirstOrDefault(i => i.IsProxy && string.Equals(i.Profile.Name, last.Name, StringComparison.OrdinalIgnoreCase));
+            if (item != null)
+            {
+                SelectedProxy = item;
+                if (State == UiState.Off)
+                    SelectedProfile = item;
+            }
+        }
 
         var sb = new StringBuilder();
         sb.Append(result.Profiles.Count == 0
@@ -167,12 +200,10 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task CheckProxyDelaysAsync() => CheckDelaysForAsync(Profiles.Where(p => p.IsProxy).ToList());
 
-    private bool CanCopyProxyLink() => SelectedProfile is { Profile: ProxyProfile };
-
-    [RelayCommand(CanExecute = nameof(CanCopyProxyLink))]
+    [RelayCommand(CanExecute = nameof(CanActOnProxy))]
     private void CopyProxyLink()
     {
-        if (SelectedProfile is not { Profile: ProxyProfile p })
+        if (SelectedProxy is not { Profile: ProxyProfile p })
             return;
         try
         {

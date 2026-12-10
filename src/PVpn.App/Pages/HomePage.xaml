@@ -398,12 +398,12 @@
                             <!-- Переключатель режима -->
                             <Border Style="{StaticResource SegmentBox}" Margin="0,10,0,0">
                                 <UniformGrid Columns="2">
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="Mode" IsChecked="{Binding IsTunMode}" IsEnabled="{Binding CanChangeMode}"
+                                    <RadioButton Style="{StaticResource Segment}" IsChecked="{Binding IsTunMode}" IsEnabled="{Binding CanChangeMode}"
                                                  AutomationProperties.Name="Весь трафик (TUN)"
                                                  ToolTip="Весь трафик компьютера идёт через VPN (нужна служба The Cup of Tea)">
                                         <TextBlock Text="Весь трафик (TUN)" />
                                     </RadioButton>
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="Mode" IsChecked="{Binding IsProxyMode}" IsEnabled="{Binding CanChangeMode}"
+                                    <RadioButton Style="{StaticResource Segment}" IsChecked="{Binding IsProxyMode}" IsEnabled="{Binding CanChangeMode}"
                                                  AutomationProperties.Name="Только прокси"
                                                  ToolTip="Через VPN идут только программы, которые используют системный прокси">
                                         <TextBlock Text="Только прокси" />
