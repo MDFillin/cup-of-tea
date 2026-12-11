@@ -30,7 +30,7 @@
                     <StackPanel>
                         <TextBlock Text="Маршруты из подписки" FontFamily="{StaticResource Display}" FontSize="16" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
-                                   Text="Для серверов, которые панель отдаёт полным конфигом: их маршруты (например, российские сайты напрямую), DNS и автовыбор. Ваши правила ниже — главнее. Выключено — всё через сервер. Со следующего подключения." />
+                                   Text="Для серверов, которые панель отдаёт полным конфигом: их маршруты (например, российские сайты напрямую), DNS и автовыбор. Ваши правила ниже — главнее. Выключено — действует профиль маршрутизации ниже (или всё через сервер). Со следующего подключения." />
                     </StackPanel>
                     <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="Маршруты из подписки"
                                      IsChecked="{Binding DataContext.UseServerRouting, RelativeSource={RelativeSource AncestorType=Window}}" />

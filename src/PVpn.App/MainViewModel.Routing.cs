@@ -154,7 +154,7 @@ public sealed partial class MainViewModel
             Part("блокировать", p.BlockSites.Count, p.BlockIp.Count),
         }.Where(s => s.Length > 0);
         RoutingSummary = string.Join("; ", parts) + (p.GlobalProxy ? ". Остальное — через VPN." : ". Остальное — напрямую.")
-                         + " Для серверов с полным конфигом из подписки действуют их маршруты.";
+                         + " Для серверов с полным конфигом из подписки действует, если выключены «Маршруты из подписки».";
     }
 
     /// <summary>Профиль из буфера обмена: JSON, base64 или ссылка «…://routing/onadd/…».</summary>

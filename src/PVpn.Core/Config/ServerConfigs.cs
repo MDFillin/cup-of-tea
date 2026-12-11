@@ -318,7 +318,19 @@ public static class ServerConfigs
         routing["rules"] = rules;
         config["routing"] = routing;
         if (!options.UseServerRouting && !auto)
+        {
             StripServerRouting(rules);
+            if (options.Routing is { } ownForServer)
+            {
+                var final = rules.OfType<JsonObject>().LastOrDefault(IsCatchAll);
+                var insertAt = final != null ? rules.IndexOf(final) : rules.Count;
+                var balancerTag = (string?)final?["balancerTag"];
+                var proxyTag = (string?)final?["outboundTag"]
+                    ?? (string?)outbounds.OfType<JsonObject>().FirstOrDefault(IsNetwork)?["tag"]
+                    ?? XrayConfigBuilder.ProxyTag;
+                RoutingProfiles.Apply(config, ownForServer, proxyTag, options.BindInterface, insertAt, balancerTag);
+            }
+        }
         if (auto && options.Routing is { } own)
             RoutingProfiles.Apply(config, own, XrayConfigBuilder.ProxyTag, options.BindInterface, rules.Count - 1, AutoSelect.BalancerTag);
 

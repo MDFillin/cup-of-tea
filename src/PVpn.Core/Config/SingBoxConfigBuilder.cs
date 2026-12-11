@@ -32,6 +32,9 @@ public sealed record SingBoxOptions
     /// </summary>
     public IReadOnlyList<IPAddress> DirectDns { get; init; } = [];
 
+    /// <summary>Имя физического адаптера для прямого выхода (direct) и direct-dns — чтобы трафик не путался с Radmin/виртуальными адаптерами.</summary>
+    public string? BindInterface { get; init; }
+
     public string Stack { get; init; } = "gvisor";
     public bool StrictRoute { get; init; } = true;
     public string LogLevel { get; init; } = "warn";
@@ -111,11 +114,18 @@ public static class SingBoxConfigBuilder
         var needDirectDns = split != null || directBypass is { Domains.Count: > 0 };
         if (needDirectDns)
         {
-            // DNS-сервер без detour ходит напрямую (через физический адаптер, auto_detect_interface).
+            // DNS-сервер без detour ходит напрямую через физический адаптер.
             if (o.DirectDns.FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) is { } local)
-                dnsServers.Add(new JsonObject { ["type"] = "udp", ["tag"] = "direct-dns", ["server"] = local.ToString() });
+            {
+                var udp = new JsonObject { ["type"] = "udp", ["tag"] = "direct-dns", ["server"] = local.ToString() };
+                if (!string.IsNullOrEmpty(o.BindInterface))
+                    udp["bind_interface"] = o.BindInterface;
+                dnsServers.Add(udp);
+            }
             else
-                AddDohServer(dnsServers, o.Dns, "direct-dns", null);
+            {
+                AddDohServer(dnsServers, o.Dns, "direct-dns", null, o.BindInterface);
+            }
             // Сайты из исключений и «напрямую» резолвятся напрямую (адреса ближе к нам). Всё остальное — через туннель:
             // DNS-запросы программ идут от службы DNS-клиента Windows, правила по программам к ним не применить, а ответ
             // провайдера для заблокированного сайта бывает подменён — программе, идущей через VPN, он бы помешал.
@@ -135,6 +145,10 @@ public static class SingBoxConfigBuilder
                 });
             }
         }
+
+        var directOutbound = new JsonObject { ["type"] = "direct", ["tag"] = "direct" };
+        if (!string.IsNullOrEmpty(o.BindInterface))
+            directOutbound["bind_interface"] = o.BindInterface;
 
         return new JsonObject
         {
@@ -173,7 +187,7 @@ public static class SingBoxConfigBuilder
                     ["username"] = o.SocksUser,
                     ["password"] = o.SocksPassword,
                 },
-                new JsonObject { ["type"] = "direct", ["tag"] = "direct" },
+                directOutbound,
             },
             ["route"] = WithResolver(new JsonObject
             {
@@ -188,7 +202,7 @@ public static class SingBoxConfigBuilder
     /// Сервер DoH. Если в адресе домен, его самого надо сначала разрешить: для этого рядом ставится Cloudflare
     /// по IP с тем же маршрутом (через туннель или напрямую), обычный DNS провайдера не используется.
     /// </summary>
-    private static void AddDohServer(JsonArray servers, DohServer doh, string tag, string? detour)
+    private static void AddDohServer(JsonArray servers, DohServer doh, string tag, string? detour, string? bindInterface = null)
     {
         var server = new JsonObject
         {
@@ -202,15 +216,17 @@ public static class SingBoxConfigBuilder
             server["tls"] = new JsonObject { ["enabled"] = true, ["server_name"] = doh.ServerName };
         if (detour != null)
             server["detour"] = detour;
+        else if (!string.IsNullOrEmpty(bindInterface))
+            server["bind_interface"] = bindInterface;
         servers.Add(server);
         if (!doh.HostIsIp)
         {
             server["domain_resolver"] = tag + "-bootstrap";
-            servers.Add(Bootstrap(tag + "-bootstrap", detour));
+            servers.Add(Bootstrap(tag + "-bootstrap", detour, bindInterface));
         }
     }
 
-    private static JsonObject Bootstrap(string tag, string? detour)
+    private static JsonObject Bootstrap(string tag, string? detour, string? bindInterface = null)
     {
         var cloudflare = DnsRules.Preset(DnsProvider.Cloudflare);
         var server = new JsonObject
@@ -222,6 +238,8 @@ public static class SingBoxConfigBuilder
         };
         if (detour != null)
             server["detour"] = detour;
+        else if (!string.IsNullOrEmpty(bindInterface))
+            server["bind_interface"] = bindInterface;
         return server;
     }
 

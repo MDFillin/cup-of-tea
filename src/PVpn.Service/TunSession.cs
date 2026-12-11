@@ -313,6 +313,7 @@ internal sealed class TunSession
             BlockQuic = BlocksQuic(Profile, options),
             DirectCidrs = NetworkInfo.GetPublicLocalSubnets(InterfaceName),
             DirectDns = AdapterDns(Physical.Index),
+            BindInterface = Physical.Name,
             SplitTunnel = options.SplitTunnel,
             DirectBypass = options.DirectBypass,
             Dns = DnsRules.Resolve(options.Dns),
@@ -404,10 +405,11 @@ internal sealed class TunSession
         DnsCache.Flush();
     }
 
-    /// <summary>Сменился физический адаптер или шлюз (другая сеть Wi-Fi, кабель): новый маршрут и xray на новом адаптере.</summary>
+    /// <summary>Сменился физический адаптер или шлюз (другая сеть Wi-Fi, кабель): новый маршрут, xray и при смене адаптера — sing-box.</summary>
     public async Task RebindAsync(PhysicalInterface physical, CancellationToken ct)
     {
         log.Info($"Сеть сменилась: «{physical.Name}», шлюз {physical.Gateway}");
+        var adapterChanged = !string.Equals(Physical.Name, physical.Name, StringComparison.OrdinalIgnoreCase);
         RemoveRoute();
         Physical = physical;
         route = RouteManager.AddHostRoute(ServerIp, Physical);
@@ -417,6 +419,8 @@ internal sealed class TunSession
             StateJournal.Update(j => j with { Routes = [.. j.Routes, added] });
         }
         await RestartXrayAsync(ct).ConfigureAwait(false);
+        if (adapterChanged)
+            await RestartSingBoxAsync(ct).ConfigureAwait(false);
     }
 
     /// <param name="quick">Подключение не состоялось: на штатную остановку ядер и уход адаптера — по секунде-две.</param>
@@ -456,11 +460,30 @@ internal sealed class TunSession
     /// <param name="tunnelLuid">null — TUN ещё не поднят (наружу только ядра, локальная сеть и адрес сервера).</param>
     private void ApplyKillSwitch(ulong? tunnelLuid)
     {
-        KillSwitch.Enable([cores.Xray, cores.SingBox], [.. KillSwitch.DefaultLanCidrs, .. NetworkInfo.GetPublicLocalSubnets(InterfaceName)],
-            tunnelLuid, [ServerIp, .. extraServerIps]);
+        IReadOnlyList<string>? bypassApps = null;
+        var truncated = false;
+        if (tunnelLuid != null)
+            (bypassApps, truncated) = KillSwitch.ResolveBypassApps(options.SplitTunnel, options.DirectBypass);
+        var directCidrs = tunnelLuid != null ? options.DirectBypass?.IpCidrs : null;
+
+        KillSwitch.Enable(
+            [cores.Xray, cores.SingBox],
+            [.. KillSwitch.DefaultLanCidrs, .. NetworkInfo.GetPublicLocalSubnets(InterfaceName)],
+            tunnelLuid,
+            [ServerIp, .. extraServerIps],
+            directCidrs,
+            bypassApps);
         killSwitchTunnel = tunnelLuid;
         KillSwitchActive = true;
-        log.Info(tunnelLuid == null ? "Kill switch включён" : "Kill switch: трафик через TUN разрешён");
+        if (tunnelLuid == null)
+        {
+            log.Info("Kill switch включён");
+        }
+        else
+        {
+            var extra = bypassApps is { Count: > 0 } ? $" (мимо VPN: exe {bypassApps.Count}{(truncated ? $", лимит {KillSwitch.MaxBypassApps}" : "")})" : "";
+            log.Info("Kill switch: трафик через TUN разрешён" + extra);
+        }
     }
 
     private void HoldKillSwitch()

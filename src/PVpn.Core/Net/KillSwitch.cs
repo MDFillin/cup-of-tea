@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using PVpn.Core.Routing;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.NetworkManagement.WindowsFilteringPlatform;
@@ -35,12 +37,130 @@ public static unsafe class KillSwitch
 
     private static readonly string[] LanCidrs6 = ["fe80::/10", "ff00::/8", "fc00::/7"];
 
+    /// <summary>Сколько приложений из раздельного туннелирования максимум добавляется в WFP.</summary>
+    public const int MaxBypassApps = 256;
+
+    /// <summary>Сколько условий AppId кладётся в один фильтр WFP (объединяются через ИЛИ).</summary>
+    private const int AppBatchSize = 32;
+
     /// <summary>Адреса сервера для фильтра: только настоящие IPv4 (без 0.0.0.0, 255.255.255.255 и loopback), каждый — /32.</summary>
     public static IReadOnlyList<string> ServerCidrs(IEnumerable<IPAddress> addresses) => addresses
         .Where(a => a.AddressFamily == AddressFamily.InterNetwork && !a.Equals(IPAddress.Any) && !a.Equals(IPAddress.None) && !IPAddress.IsLoopback(a))
         .Distinct()
         .Select(a => $"{a}/32")
         .ToList();
+
+    /// <summary>
+    /// Собирает полные пути к exe-файлам, которым пользователь явно разрешил идти мимо VPN:
+    /// приложения и папки из режима «Всё через VPN, кроме выбранного» + запущенные процессы из «Исключений (Direct)».
+    /// </summary>
+    public static (IReadOnlyList<string> Paths, bool Truncated) ResolveBypassApps(
+        SplitTunnelOptions? split, DirectBypassOptions? directBypass, int maxApps = MaxBypassApps)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<string>();
+        var truncated = false;
+
+        bool TryAdd(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                return true;
+            if (!seen.Add(path))
+                return true;
+            if (result.Count >= maxApps)
+            {
+                truncated = true;
+                return false;
+            }
+            result.Add(path);
+            return true;
+        }
+
+        if (split is { IsEffective: true, Mode: SplitTunnelMode.ExcludeSelected })
+        {
+            var enumOptions = new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+                MatchCasing = MatchCasing.CaseInsensitive,
+            };
+            foreach (var app in split.Apps)
+            {
+                if (truncated)
+                    break;
+                try
+                {
+                    if (!app.IsFolder)
+                    {
+                        if (File.Exists(app.Path))
+                            TryAdd(app.Path);
+                    }
+                    else if (Directory.Exists(app.Path))
+                    {
+                        foreach (var exe in Directory.EnumerateFiles(app.Path, "*.exe", enumOptions))
+                        {
+                            if (!TryAdd(exe))
+                                break;
+                        }
+                    }
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                }
+            }
+        }
+
+        if (!truncated && directBypass is { Processes.Count: > 0 })
+        {
+            var wanted = new HashSet<string>(directBypass.Processes, StringComparer.OrdinalIgnoreCase);
+            foreach (var proc in Process.GetProcesses())
+            {
+                using (proc)
+                {
+                    if (truncated)
+                        break;
+                    try
+                    {
+                        var file = proc.MainModule?.FileName;
+                        if (file != null && wanted.Contains(Path.GetFileName(file)) && File.Exists(file))
+                            TryAdd(file);
+                    }
+                    catch (Exception e) when (e is Win32Exception or InvalidOperationException or NotSupportedException)
+                    {
+                    }
+                }
+            }
+        }
+
+        return (result, truncated);
+    }
+
+    /// <summary>Делит CIDR/IP на корректные IPv4 и IPv6 для фильтров WFP.</summary>
+    internal static (IReadOnlyList<string> V4, IReadOnlyList<string> V6) SplitCidrs(IEnumerable<string>? cidrs)
+    {
+        var v4 = new List<string>();
+        var v6 = new List<string>();
+        if (cidrs == null)
+            return (v4, v6);
+        foreach (var raw in cidrs)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                continue;
+            try
+            {
+                var (addr, prefix) = NetworkInfo.ParseCidr(raw.Trim());
+                if (addr.AddressFamily == AddressFamily.InterNetwork)
+                    v4.Add($"{addr}/{prefix}");
+                else if (addr.AddressFamily == AddressFamily.InterNetworkV6)
+                    v6.Add($"{addr}/{prefix}");
+            }
+            catch (Exception e) when (e is FormatException or OverflowException)
+            {
+            }
+        }
+        return (v4.Distinct(StringComparer.Ordinal).ToList(), v6.Distinct(StringComparer.Ordinal).ToList());
+    }
 
     private static Guid[] AllLayers =>
     [
@@ -58,12 +178,18 @@ public static unsafe class KillSwitch
     /// IP текущего VPN-сервера: к ним можно любым программам. Маршрут к серверу и так идёт мимо туннеля (иначе петля),
     /// а сам адрес сервер и провайдер уже знают — без этого не открывалась панель управления, стоящая на том же сервере.
     /// </param>
+    /// <param name="directCidrs">IP/подсети из «Исключений (Direct)»: разрешаются при поднятом туннеле.</param>
+    /// <param name="bypassApps">Полные пути к exe из «мимо VPN»: разрешаются мимо TUN при поднятом туннеле (несуществующие пропускаются).</param>
     public static void Enable(IReadOnlyList<string> allowedApps, IReadOnlyList<string> lanCidrs, ulong? tunnelLuid,
-        IReadOnlyList<IPAddress>? serverAddresses = null)
+        IReadOnlyList<IPAddress>? serverAddresses = null,
+        IReadOnlyList<string>? directCidrs = null,
+        IReadOnlyList<string>? bypassApps = null)
     {
         var servers = ServerCidrs(serverAddresses ?? []);
+        var (directV4, directV6) = tunnelLuid != null ? SplitCidrs(directCidrs) : ([], []);
         using var arena = new Arena();
         var appIds = new List<nint>();
+        var bypassAppIds = new List<nint>();
         try
         {
             foreach (var app in allowedApps)
@@ -71,6 +197,19 @@ public static unsafe class KillSwitch
                 FWP_BYTE_BLOB* blob;
                 Check(PInvoke.FwpmGetAppIdFromFileName0(app, out blob), $"FwpmGetAppIdFromFileName0({app})");
                 appIds.Add((nint)blob);
+            }
+
+            if (tunnelLuid != null && bypassApps is { Count: > 0 })
+            {
+                var coreSet = new HashSet<string>(allowedApps, StringComparer.OrdinalIgnoreCase);
+                foreach (var app in bypassApps.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    if (coreSet.Contains(app) || !File.Exists(app))
+                        continue;
+                    FWP_BYTE_BLOB* blob;
+                    if (PInvoke.FwpmGetAppIdFromFileName0(app, out blob) == 0 && blob != null)
+                        bypassAppIds.Add((nint)blob);
+                }
             }
 
             InTransaction(h =>
@@ -85,6 +224,14 @@ public static unsafe class KillSwitch
                 foreach (var appId in appIds)
                     foreach (var layer in AllLayers)
                         AddFilter(h, arena, layer, WeightApps, FWP_ACTION_TYPE.FWP_ACTION_PERMIT, "The Cup of Tea: ядра VPN", c.App((FWP_BYTE_BLOB*)appId));
+
+                // Приложения «мимо VPN»: группируем батчами (несколько ALE_APP_ID в одном фильтре объединяются через ИЛИ).
+                for (var offset = 0; offset < bypassAppIds.Count; offset += AppBatchSize)
+                {
+                    var batch = bypassAppIds.Skip(offset).Take(AppBatchSize).Select(id => c.App((FWP_BYTE_BLOB*)id)).ToArray();
+                    foreach (var layer in AllLayers)
+                        AddFilter(h, arena, layer, WeightApps, FWP_ACTION_TYPE.FWP_ACTION_PERMIT, "The Cup of Tea: приложения мимо VPN", batch);
+                }
 
                 AddFilter(h, arena, PInvoke.FWPM_LAYER_ALE_AUTH_CONNECT_V4, WeightDhcp, FWP_ACTION_TYPE.FWP_ACTION_PERMIT, "The Cup of Tea: DHCP",
                     c.Protocol(IpProtoUdp), c.RemotePort(67));
@@ -121,13 +268,26 @@ public static unsafe class KillSwitch
                     AddFilter(h, arena, PInvoke.FWPM_LAYER_ALE_AUTH_CONNECT_V4, WeightLan, FWP_ACTION_TYPE.FWP_ACTION_PERMIT, "The Cup of Tea: VPN-сервер",
                         servers.Select(c.RemoteCidr).ToArray());
 
+                if (directV4.Count > 0)
+                {
+                    var d4 = directV4.Select(c.RemoteCidr).ToArray();
+                    AddFilter(h, arena, PInvoke.FWPM_LAYER_ALE_AUTH_CONNECT_V4, WeightLan, FWP_ACTION_TYPE.FWP_ACTION_PERMIT, "The Cup of Tea: исключения Direct", d4);
+                    AddFilter(h, arena, PInvoke.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4, WeightLan, FWP_ACTION_TYPE.FWP_ACTION_PERMIT, "The Cup of Tea: исключения Direct", d4);
+                }
+                if (directV6.Count > 0)
+                {
+                    var d6 = directV6.Select(c.RemoteCidr).ToArray();
+                    AddFilter(h, arena, PInvoke.FWPM_LAYER_ALE_AUTH_CONNECT_V6, WeightLan, FWP_ACTION_TYPE.FWP_ACTION_PERMIT, "The Cup of Tea: исключения Direct", d6);
+                    AddFilter(h, arena, PInvoke.FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6, WeightLan, FWP_ACTION_TYPE.FWP_ACTION_PERMIT, "The Cup of Tea: исключения Direct", d6);
+                }
+
                 foreach (var layer in AllLayers)
                     AddFilter(h, arena, layer, WeightBlockAll, FWP_ACTION_TYPE.FWP_ACTION_BLOCK, "The Cup of Tea: всё остальное");
             });
         }
         finally
         {
-            foreach (var appId in appIds)
+            foreach (var appId in appIds.Concat(bypassAppIds))
             {
                 var p = (void*)appId;
                 PInvoke.FwpmFreeMemory0(&p);

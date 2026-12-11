@@ -148,6 +148,25 @@ public class ServerConfigTests
         Assert.Equal("auto", (string?)off[^1]!["balancerTag"]);
     }
 
+    [Fact]
+    public async Task DisablingServerRoutingAppliesUserRoutingProfile()
+    {
+        var cfg = XrayConfigBuilder.Build(Server(), Tun with
+        {
+            UseServerRouting = false,
+            Routing = RoutingProfiles.RussiaDirect,
+        });
+        var rules = Rules(cfg);
+        Assert.Contains(rules, r => (string?)r!["outboundTag"] == RoutingProfiles.DirectTag && r["domain"]?.AsArray().Any(x => (string?)x == "geosite:category-ru") == true);
+        Assert.Contains(rules, r => (string?)r!["outboundTag"] == RoutingProfiles.DirectTag && r["ip"]?.AsArray().Any(x => (string?)x == "geoip:ru") == true);
+        // Финальное правило автовыбора остаётся последним.
+        Assert.Equal("auto", (string?)rules[^1]!["balancerTag"]);
+
+        var cores = CorePaths.Resolve(allowDevFallback: true);
+        var check = await CoreValidator.ValidateXrayAsync(cores, cfg.ToJsonString());
+        Assert.True(check.Ok, check.Output);
+    }
+
     [Theory]
     [InlineData(SplitTunnelMode.ExcludeSelected)]
     [InlineData(SplitTunnelMode.OnlySelected)]

@@ -194,5 +194,85 @@ public class SplitTunnelTests
         Assert.True(xray.Ok, xray.Output);
     }
 
+    [Fact]
+    public void KillSwitchResolvesBypassAppsFromExcludeFoldersAndRespectsLimit()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"pvpn-ks-{Guid.NewGuid():N}");
+        var sub = Path.Combine(root, "win64");
+        Directory.CreateDirectory(sub);
+        var exe1 = Path.Combine(root, "launcher.exe");
+        var exe2 = Path.Combine(sub, "aces.exe");
+        var txt = Path.Combine(root, "readme.txt");
+        File.WriteAllText(exe1, "");
+        File.WriteAllText(exe2, "");
+        File.WriteAllText(txt, "");
+        try
+        {
+            var exclude = new SplitTunnelOptions
+            {
+                Mode = SplitTunnelMode.ExcludeSelected,
+                Apps =
+                [
+                    new SplitApp(root, IsFolder: true),
+                    new SplitApp(exe2, IsFolder: false), // дубликат
+                    new SplitApp(Path.Combine(root, "missing.exe"), IsFolder: false),
+                ],
+            };
+            var (paths, truncated) = PVpn.Core.Net.KillSwitch.ResolveBypassApps(exclude, null);
+            Assert.False(truncated);
+            Assert.Equal(2, paths.Count);
+            Assert.Contains(exe1, paths, StringComparer.OrdinalIgnoreCase);
+            Assert.Contains(exe2, paths, StringComparer.OrdinalIgnoreCase);
+
+            // В режиме «только выбранное через VPN» программы из списка идут через VPN — мимо TUN их не пускаем.
+            var (onlyPaths, _) = PVpn.Core.Net.KillSwitch.ResolveBypassApps(exclude with { Mode = SplitTunnelMode.OnlySelected }, null);
+            Assert.Empty(onlyPaths);
+
+            // Ограничение числа exe-файлов.
+            var (limited, wasTruncated) = PVpn.Core.Net.KillSwitch.ResolveBypassApps(exclude, null, maxApps: 1);
+            Assert.True(wasTruncated);
+            Assert.Single(limited);
+
+            // Разбор IPv4/IPv6 CIDR для DirectBypass.
+            var (v4, v6) = PVpn.Core.Net.KillSwitch.SplitCidrs(["2.56.3.186/32", "2001:db8::/32", "bad"]);
+            Assert.Equal(["2.56.3.186/32"], v4);
+            Assert.Equal(["2001:db8::/32"], v6);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SingBoxBindsDirectAndDirectDnsToPhysicalAdapter()
+    {
+        var split = SplitTunnelRules.Validate(Sample);
+        var withUdpDns = SingBoxConfigBuilder.Build(SingBox(split) with
+        {
+            DirectDns = [IPAddress.Parse("192.168.1.1")],
+            BindInterface = "Беспроводная сеть",
+        });
+        var directOut = withUdpDns["outbounds"]!.AsArray().Single(o => (string?)o!["tag"] == "direct")!;
+        Assert.Equal("Беспроводная сеть", (string?)directOut["bind_interface"]);
+        var udpDns = withUdpDns["dns"]!["servers"]!.AsArray().Single(s => (string?)s!["tag"] == "direct-dns")!;
+        Assert.Equal("Беспроводная сеть", (string?)udpDns["bind_interface"]);
+
+        var withDohDns = SingBoxConfigBuilder.Build(SingBox(split) with
+        {
+            Dns = new DohServer("dns.quad9.net", 443, "/dns-query", null),
+            DirectDns = [],
+            BindInterface = "Беспроводная сеть",
+        });
+        var dohDns = withDohDns["dns"]!["servers"]!.AsArray().Single(s => (string?)s!["tag"] == "direct-dns")!;
+        Assert.Equal("Беспроводная сеть", (string?)dohDns["bind_interface"]);
+        var dohBoot = withDohDns["dns"]!["servers"]!.AsArray().Single(s => (string?)s!["tag"] == "direct-dns-bootstrap")!;
+        Assert.Equal("Беспроводная сеть", (string?)dohBoot["bind_interface"]);
+
+        var cores = CorePaths.Resolve(allowDevFallback: true);
+        Assert.True((await CoreValidator.ValidateSingBoxAsync(cores, withUdpDns.ToJsonString())).Ok);
+        Assert.True((await CoreValidator.ValidateSingBoxAsync(cores, withDohDns.ToJsonString())).Ok);
+    }
+
     private static bool IsQuicReject(JsonNode? r) => (int?)r!["port"] == 443 && (string?)r["action"] == "reject";
 }
