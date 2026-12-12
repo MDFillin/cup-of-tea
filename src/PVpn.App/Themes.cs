@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using Wpf.Ui.Appearance;
 
 namespace PVpn.App;
@@ -152,9 +151,6 @@ public static class Themes
         d["RingOn2"] = FreezeBrush(Color.FromArgb(0x77, p.Accent2.R, p.Accent2.G, p.Accent2.B));
         d["HeroOff"] = FreezeGradient(p.Surface3, p.Surface);
         d["HeroOn"] = FreezeGradient(p.Accent2, p.Accent, Blend(p.Accent, Rgb(0x00, 0x00, 0x00), 0.28));
-        var glow = new DropShadowEffect { Color = p.Accent, BlurRadius = 56, ShadowDepth = 0, Opacity = 0.45 };
-        glow.Freeze();
-        d["HeroOnGlow"] = glow;
         return d;
     }
 

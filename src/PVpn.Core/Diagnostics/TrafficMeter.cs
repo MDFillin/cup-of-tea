@@ -75,14 +75,16 @@ public sealed class TrafficMeter
         if (last is { } p && now > lastTime)
         {
             var seconds = (now - lastTime).TotalSeconds;
-            UpPerSecond = (sample.Up - p.Up) / seconds;
-            DownPerSecond = (sample.Down - p.Down) / seconds;
+            UpPerSecond = SanitizeRate((sample.Up - p.Up) / seconds);
+            DownPerSecond = SanitizeRate((sample.Down - p.Down) / seconds);
         }
         last = sample;
         lastTime = now;
-        SessionUp = sample.Up - start.Value.Up;
-        SessionDown = sample.Down - start.Value.Down;
+        SessionUp = Math.Max(0, sample.Up - start.Value.Up);
+        SessionDown = Math.Max(0, sample.Down - start.Value.Down);
     }
+
+    private static double SanitizeRate(double value) => double.IsFinite(value) && value > 0 ? value : 0;
 
     public static string FormatBytes(double bytes) => bytes switch
     {

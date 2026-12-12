@@ -1,4 +1,7 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -15,6 +18,9 @@ namespace PVpn.App;
 public partial class App : Application
 {
     private const string InstanceName = @"Local\" + Product.Id + ".App";
+    private const int UceErrRenderThreadFailure = unchecked((int)0x88980406);
+    private const int UceErrChannelClosed = unchecked((int)0x88980403);
+    private const int UceErrMilGeneric = unchecked((int)0x88980405);
 
     private Mutex? instance;
     private EventWaitHandle? showSignal;
@@ -25,12 +31,24 @@ public partial class App : Application
     private bool trayHintShown;
     private bool exiting;
     private bool themeReopenPending;
+    private bool snapshotMode;
+    private bool recoveredFromRenderCrash;
+
+    static App()
+    {
+        // Программная отрисовка WPF: исключает падения потока рендеринга Direct3D 9 (UCEERR_RENDERTHREADFAILURE /
+        // 0x88980406) и «белое окно» при сбросе видеодрайвера, выходе из сна, полноэкранных играх и оверлеях.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
         var snapshot = ArgValue(e.Args, "--snapshot");
+        snapshotMode = snapshot != null;
+        recoveredFromRenderCrash = e.Args.Contains("--recovered");
         // Ссылка cupoftea://… (с сайта, из бота): Windows запускает программу с ней в аргументе.
         var link = e.Args.FirstOrDefault(MainViewModel.IsAppLink);
 
@@ -380,10 +398,84 @@ public partial class App : Application
 
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        if (IsRenderThreadFailure(e.Exception))
+        {
+            LogError("отрисовка", e.Exception);
+            e.Handled = true;
+            RecoverFromRenderFailure(e.Exception);
+            return;
+        }
         LogError("интерфейс", e.Exception);
         System.Windows.MessageBox.Show($"Ошибка в интерфейсе {Brand.Name}: {e.Exception.Message}", Brand.Name,
             System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Поток отрисовки WPF упал (0x88980406 и соседние коды MIL): в этом процессе он уже не восстановится.
+    /// Перезапускаем только UI-процесс без отключения службы TUN, чтобы окно не зависало белым.
+    /// </summary>
+    private void RecoverFromRenderFailure(Exception ex)
+    {
+        if (exiting || snapshotMode)
+        {
+            Environment.Exit(1);
+            return;
+        }
+        exiting = true;
+        var wasVisible = window is { IsVisible: true };
+        releaseTimer?.Stop();
+        nagTimer?.Stop();
+        if (WinInetProxy.HasPendingRestore)
+        {
+            try { WinInetProxy.Restore(); }
+            catch (Exception e) { LogError("восстановление-прокси", e); }
+        }
+        try { tray?.Dispose(); } catch { }
+        try { hotkey?.Dispose(); } catch { }
+        try { instance?.ReleaseMutex(); } catch { }
+        try { instance?.Dispose(); } catch { }
+        instance = null;
+
+        if (!recoveredFromRenderCrash && Environment.ProcessPath is { Length: > 0 } exe)
+        {
+            try
+            {
+                var start = new ProcessStartInfo(exe) { UseShellExecute = false };
+                start.ArgumentList.Add("--recovered");
+                if (!wasVisible)
+                    start.ArgumentList.Add("--tray");
+                Process.Start(start);
+                Environment.Exit(1);
+                return;
+            }
+            catch (Exception restartError)
+            {
+                LogError("перезапуск-ui", restartError);
+            }
+        }
+
+        System.Windows.MessageBox.Show(
+            $"Сбой отрисовки окна {Brand.Name}: {ex.Message}\n\nПриложение будет закрыто (VPN в режиме службы продолжит работу).",
+            Brand.Name, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+        Environment.Exit(1);
+    }
+
+    internal static bool IsRenderThreadFailure(Exception? ex)
+    {
+        for (var current = ex; current != null; current = current.InnerException)
+        {
+            if (current is AggregateException agg)
+            {
+                if (agg.InnerExceptions.Any(IsRenderThreadFailure))
+                    return true;
+            }
+            if (current is COMException && current.HResult is UceErrRenderThreadFailure or UceErrChannelClosed or UceErrMilGeneric)
+                return true;
+            if (current.HResult is UceErrRenderThreadFailure or UceErrChannelClosed or UceErrMilGeneric)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>Ошибка в app-errors.log (%LOCALAPPDATA%\CupOfTea) — попадает в диагностику.</summary>

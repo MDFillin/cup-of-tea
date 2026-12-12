@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Win32;
 
 namespace PVpn.App;
 
@@ -11,13 +12,17 @@ namespace PVpn.App;
 public sealed class Snowfall : FrameworkElement
 {
     private const int MaxFlakes = 60;
-    private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(40);
+    private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(50);
     private static readonly Brush[] Shades = [Frozen(0x2E), Frozen(0x4A), Frozen(0x6E), Frozen(0x96)];
 
     private readonly DispatcherTimer timer = new(DispatcherPriority.Render) { Interval = Frame };
     private readonly Random random = new();
     private Flake[] flakes = [];
     private long lastTick;
+    private Window? ownerWindow;
+    private bool systemEventsSubscribed;
+    private bool sessionLocked;
+    private bool powerSuspended;
 
     private struct Flake
     {
@@ -46,7 +51,7 @@ public sealed class Snowfall : FrameworkElement
                 Radius = 1.2 + random.NextDouble() * 2.2, Life = 1.4 + random.NextDouble(),
             });
         }
-        if (!Motion.Enabled)
+        if (!Motion.Enabled || !CanAnimate())
         {
             puffs.Clear();
             return;
@@ -61,13 +66,75 @@ public sealed class Snowfall : FrameworkElement
         Focusable = false;
         timer.Tick += (_, _) => Step();
         IsVisibleChanged += (_, _) => UpdateRunning();
-        Unloaded += (_, _) => timer.Stop();
-        Loaded += (_, _) => UpdateRunning();
+        Unloaded += OnUnloaded;
+        Loaded += OnLoaded;
     }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ownerWindow = Window.GetWindow(this);
+        if (ownerWindow != null)
+            ownerWindow.StateChanged += OnWindowStateChanged;
+        if (!systemEventsSubscribed)
+        {
+            SystemEvents.SessionSwitch += OnSessionSwitch;
+            SystemEvents.PowerModeChanged += OnPowerModeChanged;
+            systemEventsSubscribed = true;
+        }
+        UpdateRunning();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        timer.Stop();
+        if (ownerWindow != null)
+        {
+            ownerWindow.StateChanged -= OnWindowStateChanged;
+            ownerWindow = null;
+        }
+        if (systemEventsSubscribed)
+        {
+            SystemEvents.SessionSwitch -= OnSessionSwitch;
+            SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            systemEventsSubscribed = false;
+        }
+    }
+
+    private void OnWindowStateChanged(object? sender, EventArgs e) => UpdateRunning();
+
+    private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason == SessionSwitchReason.SessionLock)
+            sessionLocked = true;
+        else if (e.Reason == SessionSwitchReason.SessionUnlock)
+            sessionLocked = false;
+        else
+            return;
+        Dispatcher.BeginInvoke(UpdateRunning);
+    }
+
+    private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Suspend)
+            powerSuspended = true;
+        else if (e.Mode == PowerModes.Resume)
+            powerSuspended = false;
+        else
+            return;
+        Dispatcher.BeginInvoke(UpdateRunning);
+    }
+
+    private bool CanAnimate() =>
+        IsVisible
+        && IsLoaded
+        && Motion.Enabled
+        && !sessionLocked
+        && !powerSuspended
+        && ownerWindow is not { WindowState: WindowState.Minimized };
 
     private void UpdateRunning()
     {
-        if (IsVisible && IsLoaded && Motion.Enabled)
+        if (CanAnimate())
         {
             lastTick = Environment.TickCount64;
             timer.Start();
@@ -111,12 +178,19 @@ public sealed class Snowfall : FrameworkElement
 
     private void Step()
     {
-        var now = Environment.TickCount64;
-        // После паузы (окно в фоне) снег не прыгает.
-        var dt = Math.Min(0.1, (now - lastTick) / 1000.0);
-        lastTick = now;
+        if (!CanAnimate() && puffs.Count == 0)
+        {
+            timer.Stop();
+            return;
+        }
         var w = ActualWidth;
         var h = ActualHeight;
+        if (w < 1 || h < 1)
+            return;
+        var now = Environment.TickCount64;
+        // После паузы (окно в фоне) снег не прыгает.
+        var dt = Math.Clamp((now - lastTick) / 1000.0, 0.0, 0.1);
+        lastTick = now;
         for (var i = 0; i < flakes.Length; i++)
         {
             ref var f = ref flakes[i];
@@ -138,7 +212,7 @@ public sealed class Snowfall : FrameworkElement
             else
                 puffs[i] = p;
         }
-        if (!IsVisible && puffs.Count == 0)
+        if (!CanAnimate() && puffs.Count == 0)
             timer.Stop();
         InvalidateVisual();
     }

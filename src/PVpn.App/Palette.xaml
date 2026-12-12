@@ -47,8 +47,4 @@
         <GradientStop Color="#FA9090" Offset="0" />
         <GradientStop Color="#D94848" Offset="1" />
     </LinearGradientBrush>
-    <DropShadowEffect x:Key="HeroOffGlow" Color="#000000" BlurRadius="40" ShadowDepth="0" Opacity="0.35" />
-    <DropShadowEffect x:Key="HeroOnGlow" Color="#34D399" BlurRadius="56" ShadowDepth="0" Opacity="0.45" />
-    <DropShadowEffect x:Key="HeroBusyGlow" Color="#F5B544" BlurRadius="48" ShadowDepth="0" Opacity="0.4" />
-    <DropShadowEffect x:Key="HeroErrorGlow" Color="#F87171" BlurRadius="48" ShadowDepth="0" Opacity="0.4" />
 </ResourceDictionary>

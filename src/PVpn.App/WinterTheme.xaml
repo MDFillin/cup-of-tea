@@ -35,7 +35,6 @@
         <GradientStop Color="#38D0EE" Offset="0.5" />
         <GradientStop Color="#0B86B0" Offset="1" />
     </LinearGradientBrush>
-    <DropShadowEffect x:Key="HeroOnGlow" Color="#38D0EE" BlurRadius="56" ShadowDepth="0" Opacity="0.45" />
     <SolidColorBrush x:Key="RingOn1" Color="#3338D0EE" />
     <SolidColorBrush x:Key="RingOn2" Color="#7767E8F9" />
 </ResourceDictionary>

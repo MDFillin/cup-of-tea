@@ -6,7 +6,9 @@
                  Width="640" Height="560" MinWidth="480" MinHeight="400"
                  WindowStartupLocation="CenterOwner"
                  ExtendsContentIntoTitleBar="True"
-                 WindowBackdropType="Mica"
+                 WindowBackdropType="None"
+                 Background="{StaticResource Bg}"
+                 Foreground="{StaticResource Text1}"
                  ShowInTaskbar="False">
     <Grid Margin="16,0,16,16">
         <Grid.RowDefinitions>

@@ -114,7 +114,8 @@ public sealed partial class MainViewModel
             return;
         }
 
-        downHistory.Enqueue(m.DownPerSecond);
+        var down = double.IsFinite(m.DownPerSecond) && m.DownPerSecond > 0 ? m.DownPerSecond : 0;
+        downHistory.Enqueue(down);
         while (downHistory.Count > SparklineCapacity)
             downHistory.Dequeue();
 
@@ -126,7 +127,7 @@ public sealed partial class MainViewModel
 
         if (samples.Length == 1)
         {
-            var y = height - pad - (samples[0] / max) * (height - 2 * pad);
+            var y = ClampY(height - pad - (samples[0] / max) * (height - 2 * pad), pad, height - pad);
             line.Add(new Point(0, y));
             line.Add(new Point(width, y));
             area.Add(new Point(0, height));
@@ -141,7 +142,7 @@ public sealed partial class MainViewModel
             for (var i = 0; i < samples.Length; i++)
             {
                 var x = i * step;
-                var y = height - pad - (samples[i] / max) * (height - 2 * pad);
+                var y = ClampY(height - pad - (samples[i] / max) * (height - 2 * pad), pad, height - pad);
                 var pt = new Point(x, y);
                 line.Add(pt);
                 area.Add(pt);
@@ -154,6 +155,9 @@ public sealed partial class MainViewModel
         SpeedSparklinePoints = line;
         SpeedSparklineAreaPoints = area;
     }
+
+    private static double ClampY(double value, double min, double max) =>
+        double.IsFinite(value) ? Math.Clamp(value, min, max) : max;
 
     // ───────────── Серверы: группы по подпискам и поиск ─────────────
 

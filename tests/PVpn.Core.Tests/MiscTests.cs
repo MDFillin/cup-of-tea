@@ -164,4 +164,26 @@ public class MiscTests
         // Старый интерфейс поле не передаёт — служба ничего не запоминает.
         Assert.False(System.Text.Json.JsonSerializer.Deserialize("""{"command":"connect","link":"vless://x@h:443"}""", IpcJsonContext.Default.IpcRequest)!.Remember);
     }
+
+    [Fact]
+    public void TrafficMeterRatesStayFiniteAndNonNegative()
+    {
+        var meter = new TrafficMeter();
+        var t0 = new DateTime(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc);
+        meter.Add(new TrafficSample(100, 200), t0);
+        meter.Add(new TrafficSample(100, 200), t0);
+        Assert.True(double.IsFinite(meter.DownPerSecond) && meter.DownPerSecond >= 0);
+        Assert.True(double.IsFinite(meter.UpPerSecond) && meter.UpPerSecond >= 0);
+
+        meter.Add(new TrafficSample(500, 1200), t0.AddSeconds(2));
+        Assert.Equal(200, meter.UpPerSecond, 3);
+        Assert.Equal(500, meter.DownPerSecond, 3);
+        Assert.Equal(400, meter.SessionUp);
+        Assert.Equal(1000, meter.SessionDown);
+
+        // Перезапуск счётчиков вниз не должен давать отрицательную скорость или сессионный трафик.
+        meter.Add(new TrafficSample(10, 20), t0.AddSeconds(3));
+        Assert.True(double.IsFinite(meter.DownPerSecond) && meter.DownPerSecond >= 0);
+        Assert.True(meter.SessionUp >= 0 && meter.SessionDown >= 0);
+    }
 }
