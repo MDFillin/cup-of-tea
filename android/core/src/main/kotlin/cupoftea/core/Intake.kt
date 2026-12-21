@@ -3,12 +3,14 @@ package cupoftea.core
 import cupoftea.core.config.ConfigException
 import cupoftea.core.config.DnsRules
 import cupoftea.core.config.ServerConfigs
+import cupoftea.core.profiles.EncryptedSubscriptionLink
+import cupoftea.core.profiles.SubscriptionException
 import cupoftea.core.routing.RoutingProfile
 import cupoftea.core.routing.RoutingProfiles
 
 /** Что прислали с телефона (или вставили): подписка, серверы, профиль маршрутизации, свой DNS. */
 sealed interface Intake {
-    data class Subscription(val url: String) : Intake
+    data class Subscription(val url: String, val name: String? = null) : Intake
     /** Ссылки серверов (в том числе base64-подпиской) или JSON с конфигами xray. */
     data class Servers(val text: String) : Intake
     data class Routing(val profile: RoutingProfile) : Intake
@@ -25,7 +27,7 @@ sealed interface Intake {
  */
 object IntakeParser {
     private val appLink = Regex(
-        "^[a-z][a-z0-9+.-]*://(?<action>add|onadd|import|sub|routing/onadd|routing/add|autorouting/onadd|autorouting/add)/(?<payload>.+)$",
+        "^[a-z][a-z0-9+.-]*://(?<action>add|onadd|import|sub|crypt1|routing/onadd|routing/add|autorouting/onadd|autorouting/add)/(?<payload>.+)$",
         RegexOption.IGNORE_CASE,
     )
 
@@ -45,6 +47,14 @@ object IntakeParser {
 
         appLink.find(t)?.let { m ->
             val action = m.groups["action"]!!.value.lowercase()
+            if (action == "crypt1") {
+                return try {
+                    val dec = EncryptedSubscriptionLink.decrypt(t)
+                    Intake.Subscription(dec.url, dec.name)
+                } catch (e: SubscriptionException) {
+                    Intake.Unknown(e.message ?: "неверная зашифрованная ссылка")
+                }
+            }
             val payload = Text.unescape(m.groups["payload"]!!.value)
             if (action.startsWith("autorouting")) {
                 return RoutingProfiles.autoroutingUrl(payload)?.let { Intake.Autorouting(it.toASCIIString()) }

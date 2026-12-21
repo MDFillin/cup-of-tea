@@ -459,11 +459,18 @@ public static class SubscriptionService
 {
     public static async Task<SubscriptionUpdate> AddAsync(ProfileData data, HttpClient http, string url, string? name, CancellationToken ct = default)
     {
+        string? fallbackName = null;
+        if (EncryptedSubscriptionLink.IsEncrypted(url))
+        {
+            var decrypted = EncryptedSubscriptionLink.Decrypt(url);
+            url = decrypted.Url;
+            fallbackName = decrypted.Name;
+        }
         url = SubscriptionClient.ValidateUrl(url);
         if (data.Subscriptions.Any(s => s.Url == url))
             throw new SubscriptionException("Эта подписка уже добавлена");
         var fetch = await SubscriptionClient.FetchAsync(http, url, ct).ConfigureAwait(false);
-        var sub = new Subscription { Name = string.IsNullOrWhiteSpace(name) ? SubscriptionMerge.DefaultName(data, url, fetch.Title) : name.Trim(), Url = url };
+        var sub = new Subscription { Name = string.IsNullOrWhiteSpace(name) ? SubscriptionMerge.DefaultName(data, url, fetch.Title ?? fallbackName) : name.Trim(), Url = url };
         return await WithAutoroutingAsync(data, http, data.Apply(sub, fetch, DateTimeOffset.Now), null, ct).ConfigureAwait(false);
     }
 

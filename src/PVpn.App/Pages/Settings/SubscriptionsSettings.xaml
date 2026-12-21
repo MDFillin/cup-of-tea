@@ -12,7 +12,7 @@
                 Visibility="{Binding SettingsPage, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=subs}">
         <DockPanel>
             <ui:Button DockPanel.Dock="Right" Content="Добавить" Icon="{ui:SymbolIcon Add24}" Appearance="Primary" Margin="8,0,0,0" Command="{Binding AddSubscriptionCommand}" />
-            <ui:TextBox x:Name="SubscriptionBox" Text="{Binding SubscriptionUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ссылка подписки https://…" />
+            <ui:TextBox x:Name="SubscriptionBox" Text="{Binding SubscriptionUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ссылка подписки https://… или зашифрованный ключ" />
         </DockPanel>
         <ui:ToggleSwitch Content="Пинг серверов при запуске и после обновления подписки" IsChecked="{Binding AutoPing}" Margin="0,14,0,0" />
         <ui:ToggleSwitch Content="Сообщать панели идентификатор устройства (HWID)" IsChecked="{Binding SendHwid}" Margin="0,10,0,0" />

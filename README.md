@@ -41,7 +41,9 @@ SOCKS/HTTP на 127.0.0.1 и системный прокси; восстанав
 observatory. Заголовки: `subscription-userinfo`, `profile-title`, `profile-update-interval` (12 ч по умолчанию, после ошибки
 30 мин), `announce`, `announce-url`, `profile-description`, `support-url`, `support-email`, `profile-web-page-url`,
 `hide-url`, `sort-order`, `routing`, `autorouting`, `new-url`/`new-domain`, `fragmentation-*`, `noises-*`,
-`routing-geo-update-interval`; те же строки `#имя: значение` в теле. HWID: `x-hwid` (хэш MachineGuid), `x-device-os`,
+`routing-geo-update-interval`; те же строки `#имя: значение` в теле. Зашифрованные ключи подписки формата `crypt1`
+(`<схема>://crypt1/…`, AES-256-GCM) поддерживаются в поле подписки, буфере, QR, файлах, ссылках действий и CLI.
+HWID: `x-hwid` (хэш MachineGuid), `x-device-os`,
 `x-ver-os`, `x-device-model`, отключается. При обновлении серверы с тем же именем сохраняют Id.
 
 **Маршруты.** Профили маршрутизации (`DirectSites`, `ProxyIp`, `BlockSites`…, `GlobalProxy`, `DomainStrategy`;
@@ -139,6 +141,9 @@ cupoftea-cli svc cores [check|update|rollback]
 при подключённом TUN. Прежние сценарии для VirtualBox (`scripts\vm`) удалены — они остались в истории git.
 
 ## История версий
+- **0.9.5** — поддержка зашифрованных ключей подписки формата `crypt1` (AES-256-GCM) на десктопе (поле подписки,
+  буфер обмена, QR-код, текстовый файл, ссылки действий и `cupoftea-cli sub add`) и в Android TV; при внешнем открытии
+  зашифрованной ссылки подтверждение не раскрывает её URL; импорт из QR и текстовых файлов теперь распознаёт и ссылки действий.
 - **0.9.4** — исправлены случайное «белое окно» и сбой `UCEERR_RENDERTHREADFAILURE (0x88980406)`: интерфейс переведён на
   программную отрисовку WPF (`RenderMode.SoftwareOnly`), при фатальном сбое канала отрисовки UI-процесс перезапускается
   без обрыва VPN в службе; зимний снег ставится на паузу при сворачивании окна, блокировке экрана и сне; убраны

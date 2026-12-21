@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 /** Приём присланного с телефона. Возвращает сообщение для пользователя (и телефона, и ТВ). */
 suspend fun Repository.receive(context: Context, text: String, dns: Boolean): String = withContext(Dispatchers.IO) {
     val message = when (val intake = IntakeParser.parse(text, dns)) {
-        is Intake.Subscription -> addSubscription(intake.url).also { pingAll() }
+        is Intake.Subscription -> addSubscription(intake.url, intake.name).also { pingAll() }
         is Intake.Servers -> import(intake.text).also { pingAll() }
         is Intake.Routing -> {
             updateSettings { it.copy(routing = RoutingProfiles.validate(intake.profile), routingUrl = null) }

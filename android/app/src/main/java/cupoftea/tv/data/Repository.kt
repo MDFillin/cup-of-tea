@@ -10,6 +10,7 @@ import cupoftea.core.config.BypassOptions
 import cupoftea.core.config.BypassRules
 import cupoftea.core.config.ServerConfigs
 import cupoftea.core.profiles.DeviceHeaders
+import cupoftea.core.profiles.EncryptedSubscriptionLink
 import cupoftea.core.profiles.LinkParser
 import cupoftea.core.profiles.Profile
 import cupoftea.core.profiles.ProfileData
@@ -177,7 +178,7 @@ class Repository private constructor(private val context: Context) {
      */
     suspend fun import(text: String): String {
         val t = text.trim()
-        if (t.startsWith("http://", true) || t.startsWith("https://", true)) {
+        if (EncryptedSubscriptionLink.isEncrypted(t) || t.startsWith("http://", true) || t.startsWith("https://", true)) {
             return addSubscription(t.lineSequence().first().trim())
         }
         val result = if (ServerConfigs.looksLikeConfigs(t)) ServerConfigs.parseMany(t).let { cupoftea.core.profiles.ImportResult(it.profiles, it.errors) }
@@ -217,10 +218,10 @@ class Repository private constructor(private val context: Context) {
 
     private fun now() = System.currentTimeMillis() / 1000
 
-    suspend fun addSubscription(url: String): String = withContext(Dispatchers.IO) {
+    suspend fun addSubscription(url: String, fallbackName: String? = null): String = withContext(Dispatchers.IO) {
         try {
             var update: SubscriptionUpdate? = null
-            edit { d -> update = SubscriptionService.add(d, url, null, deviceIfAllowed(), now()) }
+            edit { d -> update = SubscriptionService.add(d, url, null, deviceIfAllowed(), now(), fallbackName) }
             update.toString()
         } catch (e: Exception) {
             "Подписка не добавлена: ${e.message}"

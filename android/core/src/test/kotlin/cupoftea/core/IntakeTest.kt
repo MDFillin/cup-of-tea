@@ -17,6 +17,16 @@ class IntakeTest {
             Intake.Subscription("https://panel.example.com/sub/abc"),
             IntakeParser.parse("anyapp://import/" + b64("https://panel.example.com/sub/abc")),
         )
+        assertEquals(
+            Intake.Subscription("https://sub.example.com/test-vector", null),
+            IntakeParser.parse("app://crypt1/${EncryptedLinkTest.PINNED_PAYLOAD}"),
+        )
+        val namedCrypt = EncryptedLinkTest.encrypt("https://panel.example.com/sub/xyz", name = "My Provider")
+        assertEquals(
+            Intake.Subscription("https://panel.example.com/sub/xyz", "My Provider"),
+            IntakeParser.parse(namedCrypt),
+        )
+        assertTrue(IntakeParser.parse("app://crypt1/AAAA") is Intake.Unknown)
     }
 
     @Test

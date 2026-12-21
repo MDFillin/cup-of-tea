@@ -171,7 +171,13 @@ public sealed partial class MainViewModel
                 ImportQr(QrCodes.Decode(image), "на картинке");
             }
             else
-                Import(File.ReadAllText(dialog.FileName));
+            {
+                var content = File.ReadAllText(dialog.FileName);
+                if (IsAppLink(content))
+                    _ = HandleLinkAsync(content.Trim(), fromOutside: false);
+                else
+                    Import(content);
+            }
         }
         catch (Exception e) when (e is IOException or NotSupportedException or UnauthorizedAccessException)
         {
@@ -211,7 +217,12 @@ public sealed partial class MainViewModel
             Notice = $"QR-код {where} не найден. Откройте код крупнее и попробуйте ещё раз.";
             return;
         }
-        // В коде может быть и ссылка подписки.
+        // В коде может быть ссылка действия (в том числе зашифрованная) или ссылка подписки.
+        if (codes.Count == 1 && IsAppLink(codes[0]))
+        {
+            _ = HandleLinkAsync(codes[0].Trim(), fromOutside: false);
+            return;
+        }
         if (codes.Count == 1 && Uri.TryCreate(codes[0].Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
         {
             _ = AddSubscriptionAsync(codes[0].Trim());

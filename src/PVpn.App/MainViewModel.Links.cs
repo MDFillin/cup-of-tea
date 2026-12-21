@@ -14,7 +14,7 @@ public sealed partial class MainViewModel
 {
     public const string LinkScheme = "cupoftea";
 
-    [GeneratedRegex(@"^[a-z][a-z0-9+.-]*://(?<action>add|onadd|import|sub|routing/onadd|routing/add|autorouting/onadd|autorouting/add)/(?<payload>.+)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^[a-z][a-z0-9+.-]*://(?<action>add|onadd|import|sub|crypt1|routing/onadd|routing/add|autorouting/onadd|autorouting/add)/(?<payload>.+)$", RegexOptions.IgnoreCase)]
     private static partial Regex AppLinkRegex();
 
     /// <summary>Похоже ли на ссылку действия (а не на ссылку сервера vless:// / hy2://).</summary>
@@ -56,6 +56,29 @@ public sealed partial class MainViewModel
             return;
         }
         var action = m.Groups["action"].Value.ToLowerInvariant();
+        if (action == "crypt1")
+        {
+            DecryptedSubscriptionLink decrypted;
+            try
+            {
+                decrypted = EncryptedSubscriptionLink.Decrypt(link);
+            }
+            catch (SubscriptionException e)
+            {
+                Notice = e.Message;
+                return;
+            }
+            if (fromOutside)
+            {
+                var question = !string.IsNullOrEmpty(decrypted.Name)
+                    ? $"Добавить зашифрованную подписку «{decrypted.Name}»?"
+                    : "Добавить зашифрованную подписку?";
+                if (!Confirm(question))
+                    return;
+            }
+            await AddSubscriptionAsync(link.Trim());
+            return;
+        }
         var payload = Uri.UnescapeDataString(m.Groups["payload"].Value);
 
         if (action.StartsWith("autorouting", StringComparison.Ordinal))

@@ -423,11 +423,25 @@ object SubscriptionMerge {
 
 /** Добавление и обновление подписок поверх хранилища. Сетевые вызовы — блокирующие, звать из фонового потока. */
 object SubscriptionService {
-    fun add(data: ProfileData, url: String, name: String?, device: DeviceHeaders?, nowSeconds: Long): SubscriptionUpdate {
-        val u = SubscriptionClient.validateUrl(url)
+    fun add(
+        data: ProfileData,
+        url: String,
+        name: String?,
+        device: DeviceHeaders?,
+        nowSeconds: Long,
+        fallbackName: String? = null,
+    ): SubscriptionUpdate {
+        var targetUrl = url
+        var effectiveFallback = fallbackName
+        if (EncryptedSubscriptionLink.isEncrypted(targetUrl)) {
+            val dec = EncryptedSubscriptionLink.decrypt(targetUrl)
+            targetUrl = dec.url
+            effectiveFallback = effectiveFallback ?: dec.name
+        }
+        val u = SubscriptionClient.validateUrl(targetUrl)
         if (data.subscriptions.any { it.url == u }) throw SubscriptionException("Эта подписка уже добавлена")
         val fetch = SubscriptionClient.fetch(u, device)
-        val sub = Subscription(name = if (name.isNullOrBlank()) SubscriptionMerge.defaultName(data, u, fetch.title) else name.trim(), url = u)
+        val sub = Subscription(name = if (name.isNullOrBlank()) SubscriptionMerge.defaultName(data, u, fetch.title ?: effectiveFallback) else name.trim(), url = u)
         return withAutorouting(data, SubscriptionMerge.apply(data, sub, fetch, nowSeconds), null)
     }
 
