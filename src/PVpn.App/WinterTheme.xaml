@@ -1,40 +1,42 @@
-<!-- Зимнее оформление: холодные оттенки поверх базовой палитры (см. Themes.Apply). -->
+<!-- Сезонное зимнее оформление (Dark Frosted Obsidian поверх Palette.xaml).
+     Сохраняет строгий монохромный стиль с деликатным морозным оттенком поверхностей и свечения. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Color x:Key="AccentColor">#5CC8F2</Color>
-    <SolidColorBrush x:Key="Bg" Color="#070A0F" />
-    <SolidColorBrush x:Key="Side" Color="#0A0E15" />
-    <SolidColorBrush x:Key="Surface" Color="#0F141D" />
-    <SolidColorBrush x:Key="Surface2" Color="#151C27" />
-    <SolidColorBrush x:Key="Surface3" Color="#1D2634" />
-    <SolidColorBrush x:Key="Line" Color="#1C2533" />
-    <SolidColorBrush x:Key="Text1" Color="#F1F5F9" />
-    <SolidColorBrush x:Key="Text2" Color="#9AA6B5" />
-    <SolidColorBrush x:Key="Text3" Color="#5E6A79" />
-    <SolidColorBrush x:Key="Accent" Color="#5CC8F2" />
-    <SolidColorBrush x:Key="AccentSoft" Color="#225CC8F2" />
-    <SolidColorBrush x:Key="AccentBorder" Color="#665CC8F2" />
-    <LinearGradientBrush x:Key="HeroCardBg" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#111924" Offset="0" />
-        <GradientStop Color="#0C1119" Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="Up" Color="#A5B4FC" />
-    <SolidColorBrush x:Key="OnAccent" Color="#061018" />
-    <!-- Лёд → сирень (полярное сияние) -->
-    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#67E8F9" Offset="0" />
-        <GradientStop Color="#A5B4FC" Offset="1" />
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="BgPaperBrush" Color="#FF06080B" />
+    <SolidColorBrush x:Key="BgCardSubtleBrush" Color="#FF0C1016" />
+    <SolidColorBrush x:Key="BgRowBrush" Color="#FF11161F" />
+    <SolidColorBrush x:Key="BgSurfaceBrush" Color="#FF151B25" />
+    <SolidColorBrush x:Key="BgSurfaceElevatedBrush" Color="#FF1F2735" />
+    <SolidColorBrush x:Key="BgModalBrush" Color="#FF121821" />
+    <SolidColorBrush x:Key="BgRecessedBrush" Color="#FF090D13" />
+    <SolidColorBrush x:Key="BgHoverBrush" Color="#FF19202C" />
+    <SolidColorBrush x:Key="BgSelectedBrush" Color="#FF1F2837" />
+    <SolidColorBrush x:Key="BorderGlassBrush" Color="#18E2F0FF" />
+    <SolidColorBrush x:Key="BorderRuleBrush" Color="#26E2F0FF" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#FF3B485C" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFF1F5F9" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FFAAB7C7" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#FF6B798B" />
+    <RadialGradientBrush x:Key="HeroGlowOff" Center="0.5,0.42" GradientOrigin="0.5,0.42" RadiusX="0.62" RadiusY="0.62">
+        <GradientStop Color="#147DD3FC" Offset="0" />
+        <GradientStop Color="#067DD3FC" Offset="0.52" />
+        <GradientStop Color="#007DD3FC" Offset="1" />
+    </RadialGradientBrush>
 
-    <LinearGradientBrush x:Key="HeroOff" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#1F2937" Offset="0" />
-        <GradientStop Color="#131922" Offset="1" />
+    <!-- Legacy aliases -->
+    <SolidColorBrush x:Key="Bg" Color="#FF06080B" />
+    <SolidColorBrush x:Key="Side" Color="#FF06080B" />
+    <SolidColorBrush x:Key="Surface" Color="#FF151B25" />
+    <SolidColorBrush x:Key="Surface2" Color="#FF19202C" />
+    <SolidColorBrush x:Key="Surface3" Color="#FF1F2735" />
+    <SolidColorBrush x:Key="Line" Color="#18E2F0FF" />
+    <SolidColorBrush x:Key="Text1" Color="#FFF1F5F9" />
+    <SolidColorBrush x:Key="Text2" Color="#FFAAB7C7" />
+    <SolidColorBrush x:Key="Text3" Color="#FF6B798B" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#FF1F2837" />
+    <SolidColorBrush x:Key="AccentBorder" Color="#FF3B485C" />
+    <LinearGradientBrush x:Key="HeroCardBg" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF0F151E" Offset="0" />
+        <GradientStop Color="#FF090D13" Offset="1" />
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="HeroOn" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#CFFAFE" Offset="0" />
-        <GradientStop Color="#38D0EE" Offset="0.5" />
-        <GradientStop Color="#0B86B0" Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="RingOn1" Color="#3338D0EE" />
-    <SolidColorBrush x:Key="RingOn2" Color="#7767E8F9" />
 </ResourceDictionary>

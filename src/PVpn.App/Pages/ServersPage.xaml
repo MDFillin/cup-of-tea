@@ -7,142 +7,350 @@
              xmlns:local="clr-namespace:PVpn.App"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
+    <UserControl.Resources>
+        <!-- Прозрачный TextBox внутри SearchPill (без двойной рамки WPF-UI) -->
+        <Style x:Key="PillTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource AccentPrimaryBrush}" />
+            <Setter Property="SelectionOpacity" Value="0.24" />
+            <Setter Property="FontFamily" Value="{StaticResource FontUi}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="Transparent" BorderThickness="0" SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center"
+                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Иконка удаления с мягкой красной подсветкой при наведении -->
+        <Style x:Key="DangerGhostIconButton" TargetType="Button" BasedOn="{StaticResource GhostIconButton}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="9" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource StatusDangerSoftBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource StatusDangerBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <!-- ───────── Серверы ───────── -->
-    <DockPanel MaxWidth="1240" Margin="32,20,32,16" local:Motion.FadeInOnShow="True" Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=1}">
-        <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Серверы" Style="{StaticResource H1}" />
-            <TextBlock Text="Двойной щелчок — подключиться к серверу (при включённом VPN — переключиться)" Style="{StaticResource Sub}" FontSize="14" />
-        </StackPanel>
-        <Grid DockPanel.Dock="Top" Margin="0,16,0,12">
+    <DockPanel MaxWidth="1240" Margin="24,18,24,14" local:Motion.FadeInOnShow="True"
+               Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=1}">
+
+        <!-- Верхняя строка: заголовок H1 + счётчик + правая панель действий -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <WrapPanel>
-                <ui:Button Content="Вставить ссылки" Icon="{ui:SymbolIcon ClipboardPaste24}" Appearance="Primary" Command="{Binding ImportClipboardCommand}"
-                           ToolTip="Добавить серверы из ссылок vless:// и hy2:// в буфере обмена, картинку с QR-кодом или подписку по ссылке https://" />
-                <ui:Button Content="Из файла" Icon="{ui:SymbolIcon DocumentAdd24}" Margin="8,0,0,0" Command="{Binding ImportFileCommand}"
-                           ToolTip="Текстовый файл со ссылками или картинка с QR-кодом" />
-                <ui:Button Icon="{ui:SymbolIcon QrCode24}" Margin="8,0,0,0" Command="{Binding ImportQrScreenCommand}" AutomationProperties.Name="QR с экрана"
-                           ToolTip="Найти QR-код на экране и добавить сервер (окно The Cup of Tea на секунду свернётся)" />
-                <ui:Button Content="Пинг" Icon="{ui:SymbolIcon Pulse24}" Margin="8,0,0,0" Command="{Binding CheckDelaysCommand}"
-                           ToolTip="Задержка через каждый сервер (настоящий запрос через VPN)" />
-            </WrapPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                <ui:Button Icon="{ui:SymbolIcon Edit24}" Margin="8,0,0,0" Command="{Binding EditServerCommand}" AutomationProperties.Name="Изменить сервер" ToolTip="Изменить имя или ссылку сервера" />
-                <ui:Button Icon="{ui:SymbolIcon Share24}" Margin="8,0,0,0" Command="{Binding ShowServerQrCommand}" AutomationProperties.Name="QR сервера" ToolTip="Показать сервер QR-кодом (для телефона)" />
-                <ui:Button Icon="{ui:SymbolIcon Delete24}" Margin="8,0,0,0" Command="{Binding DeleteServerCommand}" AutomationProperties.Name="Удалить сервер" ToolTip="Удалить сервер" />
+
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Серверы" Style="{StaticResource H1}" />
+                    <Border Height="22" CornerRadius="11" Padding="8,0" Margin="10,4,0,0" VerticalAlignment="Center"
+                            Background="{StaticResource BgSurfaceElevatedBrush}" BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="1"
+                            Visibility="{Binding ServerCount, Converter={x:Static local:CountToVisibility.Instance}}">
+                        <TextBlock Text="{Binding ServerCount}" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="Двойной щелчок — подключиться или переключиться" Style="{StaticResource Sub}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource PrimaryButton}" Height="34" Padding="13,0"
+                        Command="{Binding ImportClipboardCommand}" AutomationProperties.Name="Вставить ссылки"
+                        ToolTip="Добавить серверы из ссылок vless:// и hy2:// в буфере обмена, картинку с QR-кодом или подписку по ссылке https://">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="ClipboardPaste24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Вставить" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="11,0" Margin="6,0,0,0"
+                        Command="{Binding ImportFileCommand}" AutomationProperties.Name="Из файла"
+                        ToolTip="Текстовый файл со ссылками или картинка с QR-кодом">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="DocumentAdd24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Из файла" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="11,0" Margin="6,0,0,0"
+                        Command="{Binding CheckDelaysCommand}" AutomationProperties.Name="Пинг"
+                        ToolTip="Задержка через каждый сервер (настоящий запрос через VPN)">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Pulse24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Пинг" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource GhostIconButton}" Margin="6,0,0,0"
+                        Command="{Binding ImportQrScreenCommand}" AutomationProperties.Name="QR с экрана"
+                        ToolTip="Найти QR-код на экране и добавить сервер (окно The Cup of Tea на секунду свернётся)">
+                    <ui:SymbolIcon Symbol="QrCode24" FontSize="16" />
+                </Button>
+
+                <Border Width="1" Height="18" Background="{StaticResource BorderRuleBrush}" Margin="8,0" VerticalAlignment="Center" />
+
+                <Button Style="{StaticResource GhostIconButton}"
+                        Command="{Binding EditServerCommand}" AutomationProperties.Name="Изменить сервер"
+                        ToolTip="Изменить имя или ссылку сервера">
+                    <ui:SymbolIcon Symbol="Edit24" FontSize="15" />
+                </Button>
+                <Button Style="{StaticResource GhostIconButton}" Margin="2,0,0,0"
+                        Command="{Binding ShowServerQrCommand}" AutomationProperties.Name="QR сервера"
+                        ToolTip="Показать сервер QR-кодом (для телефона)">
+                    <ui:SymbolIcon Symbol="Share24" FontSize="15" />
+                </Button>
+                <Button Style="{StaticResource DangerGhostIconButton}" Margin="2,0,0,0"
+                        Command="{Binding DeleteServerCommand}" AutomationProperties.Name="Удалить сервер"
+                        ToolTip="Удалить сервер">
+                    <ui:SymbolIcon Symbol="Delete24" FontSize="15" />
+                </Button>
             </StackPanel>
         </Grid>
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowMaximizeVertical24}" Margin="8,0,0,0" Command="{Binding ExpandAllGroupsCommand}"
-                       AutomationProperties.Name="Развернуть все группы" ToolTip="Развернуть все группы" />
-            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowMinimizeVertical24}" Margin="8,0,0,0" Command="{Binding CollapseAllGroupsCommand}"
-                       AutomationProperties.Name="Свернуть все группы" ToolTip="Свернуть все группы" />
-            <ComboBox DockPanel.Dock="Right" MinWidth="170" Margin="8,0,0,0" AutomationProperties.Name="Сортировка серверов"
-                      ItemsSource="{Binding SortChoices}" DisplayMemberPath="Title" SelectedValuePath="Key" SelectedValue="{Binding ServerSort}" />
-            <ui:TextBox PlaceholderText="Поиск по имени или адресу" Icon="{ui:SymbolIcon Search24}"
-                        Text="{Binding ServerFilter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Поиск сервера" />
-        </DockPanel>
 
-        <Border Style="{StaticResource Card}" Padding="6">
-            <Grid>
-                <!-- Прокрутка по пикселям: с группами иначе список прыгает целыми группами -->
-                <ListBox x:Name="ServerList" ItemsSource="{Binding ProfilesView}" SelectedItem="{Binding SelectedServer}" PreviewMouseLeftButtonDown="ServerList_PreviewMouseLeftButtonDown"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.ScrollUnit="Pixel" Background="Transparent" BorderThickness="0">
-                    <!-- Группа (подписка или «Свои») сворачивается щелчком по заголовку; состояние запоминается -->
-                    <ListBox.GroupStyle>
-                        <GroupStyle>
-                            <GroupStyle.ContainerStyle>
-                                <Style TargetType="GroupItem">
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="GroupItem">
-                                                <StackPanel>
-                                                    <ToggleButton x:Name="Toggle" Style="{StaticResource GroupHeader}" Click="GroupToggle_Click"
-                                                                  AutomationProperties.Name="{Binding Name}">
-                                                        <ToggleButton.IsChecked>
-                                                            <MultiBinding Converter="{x:Static local:GroupExpanded.Instance}" Mode="OneWay">
-                                                                <Binding Path="Name" />
-                                                                <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=ListBox}" />
-                                                                <Binding Path="DataContext.GroupsVersion" RelativeSource="{RelativeSource AncestorType=ListBox}" />
-                                                            </MultiBinding>
-                                                        </ToggleButton.IsChecked>
-                                                    </ToggleButton>
-                                                    <ItemsPresenter local:Motion.IsOpen="{Binding IsChecked, ElementName=Toggle}" />
-                                                </StackPanel>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
+        <!-- Строка фильтрации: SearchPill + сортировка + свернуть/развернуть группы -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource SearchPill}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=ServerSearchBox}" Value="True">
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Grid.Column="0" Symbol="Search24" FontSize="14" Foreground="{StaticResource TextMutedBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Поиск по имени или адресу" FontSize="13" Foreground="{StaticResource TextMutedBrush}"
+                                   VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=ServerSearchBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Text, ElementName=ServerSearchBox}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
                                 </Style>
-                            </GroupStyle.ContainerStyle>
-                        </GroupStyle>
-                    </ListBox.GroupStyle>
-                    <!-- Выбранный сервер — подсветка и полоска цвета акцента -->
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Margin" Value="0,0,0,2" />
-                            <Setter Property="Cursor" Value="Hand" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Root" Background="Transparent" CornerRadius="9" Padding="12,8">
-                                            <Grid>
-                                                <Rectangle x:Name="Bar" Width="3" Height="20" RadiusX="1.5" RadiusY="1.5"
-                                                           HorizontalAlignment="Left" Margin="-10,0,0,0" Visibility="Collapsed" Fill="{StaticResource Accent}" />
-                                                <ContentPresenter />
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2}" />
-                                            </Trigger>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Root" Property="Background" Value="{StaticResource Surface2}" />
-                                                <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type local:ProfileItem}">
-                            <Grid ToolTip="{Binding Profile.Name}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ContentControl Style="{StaticResource Badge}" Content="{Binding Badge}" />
-                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock local:FlagText.Text="{Binding DisplayName}" Style="{StaticResource Title}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding Details}" Style="{StaticResource Sub}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Text="{Binding DelayText}" Foreground="{Binding DelayBrush}" FontWeight="SemiBold"
-                                           VerticalAlignment="Center" Margin="12,0,4,0" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <!-- Поиск ничего не нашёл (пасхалка: попробуйте найти чай) -->
-                <TextBlock Text="{Binding SearchEmptyText}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="32" Foreground="{StaticResource Text2}"
-                           Visibility="{Binding SearchEmptyText, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-                <TextBlock Text="Серверов пока нет. Скопируйте ссылки vless:// или hy2:// либо ссылку подписки и нажмите «Вставить ссылки»."
-                           TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="32" Foreground="{StaticResource Text2}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ServerCount}" Value="0">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Grid>
-        </Border>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBox x:Name="ServerSearchBox" Style="{StaticResource PillTextBox}"
+                                 Text="{Binding ServerFilter, UpdateSourceTrigger=PropertyChanged}"
+                                 KeyDown="ServerSearchBox_KeyDown" AutomationProperties.Name="Поиск сервера" />
+                    </Grid>
+                    <Button Grid.Column="2" Style="{StaticResource GhostIconButton}" Width="24" Height="24" Margin="4,0,-4,0"
+                            Click="ClearServerSearch_Click" ToolTip="Очистить поиск" AutomationProperties.Name="Очистить поиск"
+                            Visibility="{Binding ServerFilter, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                        <ui:SymbolIcon Symbol="Dismiss20" FontSize="12" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <ComboBox Grid.Column="1" MinWidth="172" Height="36" Margin="8,0,0,0" VerticalContentAlignment="Center"
+                      AutomationProperties.Name="Сортировка серверов"
+                      ItemsSource="{Binding SortChoices}" DisplayMemberPath="Title" SelectedValuePath="Key"
+                      SelectedValue="{Binding ServerSort}" />
+
+            <Border Grid.Column="2" Height="36" CornerRadius="10" Margin="8,0,0,0" Padding="2"
+                    Background="{StaticResource BgCardSubtleBrush}" BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="1">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource GhostIconButton}" Width="30" Height="30"
+                            Command="{Binding ExpandAllGroupsCommand}" AutomationProperties.Name="Развернуть все группы"
+                            ToolTip="Развернуть все группы">
+                        <ui:SymbolIcon Symbol="ArrowMaximizeVertical24" FontSize="14" />
+                    </Button>
+                    <Button Style="{StaticResource GhostIconButton}" Width="30" Height="30" Margin="2,0,0,0"
+                            Command="{Binding CollapseAllGroupsCommand}" AutomationProperties.Name="Свернуть все группы"
+                            ToolTip="Свернуть все группы">
+                        <ui:SymbolIcon Symbol="ArrowMinimizeVertical24" FontSize="14" />
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Группированный список с откреплёнными строками (CornerRadius=14) -->
+        <Grid>
+            <!-- Прокрутка по пикселям: с группами иначе список прыгает целыми группами -->
+            <ListBox x:Name="ServerList" ItemsSource="{Binding ProfilesView}" SelectedItem="{Binding SelectedServer}"
+                     PreviewMouseLeftButtonDown="ServerList_PreviewMouseLeftButtonDown"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     VirtualizingPanel.ScrollUnit="Pixel" Background="Transparent" BorderThickness="0" Padding="0,0,6,0">
+                <!-- Группа (подписка или «Свои») сворачивается щелчком по заголовку; состояние запоминается -->
+                <ListBox.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.ContainerStyle>
+                            <Style TargetType="GroupItem">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="GroupItem">
+                                            <StackPanel Margin="0,0,0,4">
+                                                <ToggleButton x:Name="Toggle" Style="{StaticResource GroupHeader}" Click="GroupToggle_Click"
+                                                              AutomationProperties.Name="{Binding Name}">
+                                                    <ToggleButton.IsChecked>
+                                                        <MultiBinding Converter="{x:Static local:GroupExpanded.Instance}" Mode="OneWay">
+                                                            <Binding Path="Name" />
+                                                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                                                            <Binding Path="DataContext.GroupsVersion" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                                                        </MultiBinding>
+                                                    </ToggleButton.IsChecked>
+                                                </ToggleButton>
+                                                <ItemsPresenter local:Motion.IsOpen="{Binding IsChecked, ElementName=Toggle}" Margin="0,4,0,2" />
+                                            </StackPanel>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </GroupStyle.ContainerStyle>
+                    </GroupStyle>
+                </ListBox.GroupStyle>
+
+                <!-- Откреплённые 14px-строки серверов -->
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Margin" Value="0,0,0,6" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="FocusVisualStyle" Value="{StaticResource KitFocusVisual}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Root" CornerRadius="14" Padding="14,10"
+                                            Background="{StaticResource BgRowBrush}"
+                                            BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="1">
+                                        <Grid>
+                                            <Rectangle x:Name="Bar" Width="3" Height="22" RadiusX="1.5" RadiusY="1.5"
+                                                       HorizontalAlignment="Left" Margin="-10,0,0,0" Visibility="Collapsed"
+                                                       Fill="{StaticResource AccentPrimaryBrush}" />
+                                            <ContentPresenter />
+                                        </Grid>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Root" Property="Background" Value="{StaticResource BgHoverBrush}" />
+                                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource BorderRuleBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Root" Property="Background" Value="{StaticResource BgSelectedBrush}" />
+                                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                                            <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type local:ProfileItem}">
+                        <Grid ToolTip="{Binding Profile.Name}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ContentControl Style="{StaticResource Badge}" Content="{Binding Badge}" />
+                            <StackPanel Grid.Column="1" Margin="13,0,12,0" VerticalAlignment="Center">
+                                <TextBlock local:FlagText.Text="{Binding Name}" Style="{StaticResource Title}"
+                                           FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Details}" FontSize="12" Foreground="{StaticResource TextMutedBrush}"
+                                           Typography.NumeralAlignment="Tabular" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                           Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,2,0"
+                                        Visibility="{Binding DelayText, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                                <Ellipse Width="6" Height="6" Fill="{Binding DelayBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Text="{Binding DelayText}" Foreground="{Binding DelayBrush}" FontSize="12.5" FontWeight="SemiBold"
+                                           Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Поиск ничего не нашёл (пасхалка: попробуйте найти чай) -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360" Margin="24"
+                        Visibility="{Binding SearchEmptyText, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                <Border Width="48" Height="48" CornerRadius="14" HorizontalAlignment="Center"
+                        Background="{StaticResource BgSurfaceElevatedBrush}" BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="1">
+                    <ui:SymbolIcon Symbol="Search24" FontSize="20" Foreground="{StaticResource TextMutedBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="Ничего не найдено" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+                           HorizontalAlignment="Center" Margin="0,14,0,0" />
+                <TextBlock Text="{Binding SearchEmptyText}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                           TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" />
+            </StackPanel>
+
+            <!-- Пустой список серверов -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380" Margin="24">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ServerCount}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <Border Width="48" Height="48" CornerRadius="14" HorizontalAlignment="Center"
+                        Background="{StaticResource BgSurfaceElevatedBrush}" BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="1">
+                    <ui:SymbolIcon Symbol="Earth24" FontSize="22" Foreground="{StaticResource TextMutedBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="Серверов пока нет" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+                           HorizontalAlignment="Center" Margin="0,14,0,0" />
+                <TextBlock Text="Скопируйте ссылки vless:// или hy2:// либо ссылку подписки и нажмите «Вставить»."
+                           FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                           TextAlignment="Center" Margin="0,6,0,16" />
+                <Button Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0" HorizontalAlignment="Center"
+                        Command="{Binding ImportClipboardCommand}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="ClipboardPaste24" FontSize="14" Margin="0,0,7,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Вставить ссылки" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
     </DockPanel>
 </UserControl>

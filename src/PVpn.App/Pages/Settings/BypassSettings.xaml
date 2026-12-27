@@ -8,142 +8,290 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
     <!-- Обход блокировок -->
-    <StackPanel DataContext="{Binding Bypass}" MaxWidth="760" HorizontalAlignment="Left"
+    <StackPanel DataContext="{Binding Bypass}" local:Motion.FadeInOnShow="True"
                 Visibility="{Binding DataContext.SettingsPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=bypass}">
         <StackPanel.Resources>
-            <Style x:Key="FieldLabel" TargetType="TextBlock">
-                <Setter Property="Width" Value="250" />
+            <Style x:Key="ParamLabel" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
                 <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
-            <Style x:Key="FieldRow" TargetType="DockPanel">
-                <Setter Property="Margin" Value="0,0,0,8" />
-                <Setter Property="LastChildFill" Value="False" />
-            </Style>
-            <Style x:Key="FieldBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                <Setter Property="Width" Value="170" />
-            </Style>
-            <Style x:Key="Group" TargetType="StackPanel">
-                <Setter Property="Margin" Value="48,0,0,10" />
-            </Style>
-            <Style x:Key="ToggleHint" TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                <Setter Property="Margin" Value="48,2,0,14" />
+            <Style x:Key="ParamInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="Width" Value="156" />
+                <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
         </StackPanel.Resources>
-        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14" TextWrapping="Wrap"
-                   Text="Для серверов по ссылкам. У серверов, которые подписка отдаёт полным конфигом, свои настройки обхода (фрагментация, маски) — они не меняются." />
-        <ui:ToggleSwitch Content="Настройки обхода от подписки" Margin="0,0,0,2"
-                         IsChecked="{Binding DataContext.UseSubscriptionBypass, RelativeSource={RelativeSource AncestorType=Window}}" />
-        <TextBlock Style="{StaticResource Hint}" Margin="48,2,0,14" TextWrapping="Wrap"
-                   Text="Если панель присылает фрагментацию и шумы (заголовки fragmentation-*, noises-*), они заменяют настройки ниже для её серверов. Ваши настройки при этом не меняются." />
-        <TextBlock Style="{StaticResource Sub}" Margin="48,-8,0,14" TextWrapping="Wrap" Foreground="{StaticResource Accent}"
-                   Text="{Binding DataContext.SubscriptionBypassSummary, RelativeSource={RelativeSource AncestorType=Window}}"
-                   Visibility="{Binding DataContext.SubscriptionBypassSummary, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16"
-                   Text="Оба режима, со следующего подключения. Значения по умолчанию подходят большинству сетей. Меняйте, если провайдер начал рвать или тормозить соединения; «Сбросить» вернёт всё как было." />
 
-        <DockPanel Style="{StaticResource FieldRow}">
-            <TextBlock Text="Отпечаток TLS (VLESS)" Style="{StaticResource FieldLabel}" />
-            <ComboBox ItemsSource="{Binding FingerprintChoices}" SelectedItem="{Binding Fingerprint}" Width="170" />
-        </DockPanel>
-        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
-                   Text="Каким браузером представляется подключение. «из ссылки» — как задал сервер (обычно chrome)." />
+        <!-- Карточка 1: Подписка и базовые параметры -->
+        <Border Style="{StaticResource SettingsCard}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Общие параметры обхода" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="Для серверов по ссылкам, оба режима, со следующего подключения. У серверов с полным конфигом от подписки свои настройки — они не меняются."
+                           Style="{StaticResource Sub}" Margin="0,3,0,14" />
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,0,0,14" />
 
-        <DockPanel Style="{StaticResource FieldRow}">
-            <TextBlock Text="Режим XHTTP" Style="{StaticResource FieldLabel}" />
-            <ComboBox ItemsSource="{Binding XhttpModeChoices}" SelectedItem="{Binding XhttpMode}" Width="170" />
-        </DockPanel>
-        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
-                   Text="auto подходит почти всегда. packet-up — если соединения XHTTP обрываются через несколько секунд; stream-one — один запрос на соединение." />
+                <!-- Настройки от подписки -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Настройки обхода от подписки" Style="{StaticResource Title}" />
+                        <TextBlock Text="Если панель присылает фрагментацию и шумы (fragmentation-*, noises-*), они заменяют настройки ниже для её серверов."
+                                   Style="{StaticResource Sub}" />
+                        <Border Style="{StaticResource StatusPill}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                Visibility="{Binding DataContext.SubscriptionBypassSummary, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                            <TextBlock Text="{Binding DataContext.SubscriptionBypassSummary, RelativeSource={RelativeSource AncestorType=Window}}"
+                                       FontSize="11.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center"
+                                     IsChecked="{Binding DataContext.UseSubscriptionBypass, RelativeSource={RelativeSource AncestorType=Window}}"
+                                     AutomationProperties.Name="Настройки обхода от подписки" />
+                </Grid>
 
-        <ui:ToggleSwitch Content="Фрагментация TLS ClientHello (VLESS)" IsChecked="{Binding Fragment}" />
-        <TextBlock Style="{StaticResource ToggleHint}"
-                   Text="Начало TLS-соединения уходит кусками: фильтр провайдера не видит имя сайта и не рвёт REALITY." />
-        <StackPanel Style="{StaticResource Group}" Visibility="{Binding Fragment, Converter={StaticResource BoolToVisibility}}">
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="Что резать (tlshello или 1-3)" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding FragmentPackets, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="Длина куска, байт" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding FragmentLength, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="Пауза между кусками, мс" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding FragmentInterval, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-        </StackPanel>
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,14" />
 
-        <ui:ToggleSwitch Content="Мультиплексирование (mux) для VLESS по TCP" IsChecked="{Binding Mux}" />
-        <TextBlock Style="{StaticResource ToggleHint}"
-                   Text="Несколько соединений программ идут внутри одного соединения с сервером — меньше рукопожатий. У Vision через mux идёт только UDP, у XHTTP mux не используется (у него свой XMUX)." />
-        <StackPanel Style="{StaticResource Group}" Visibility="{Binding Mux, Converter={StaticResource BoolToVisibility}}">
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="Потоков TCP" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding MuxConcurrency, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="Потоков UDP (xudp)" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding XudpConcurrency, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-        </StackPanel>
+                <!-- Отпечаток TLS -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Отпечаток TLS (VLESS)" Style="{StaticResource Title}" />
+                        <TextBlock Text="Каким браузером представляется подключение. «из ссылки» — как задал сервер (обычно chrome)."
+                                   Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding FingerprintChoices}" SelectedItem="{Binding Fingerprint}"
+                              Width="160" VerticalAlignment="Center" AutomationProperties.Name="Отпечаток TLS" />
+                </Grid>
 
-        <ui:ToggleSwitch Content="Свои параметры XMUX (XHTTP)" IsChecked="{Binding CustomXmux}" />
-        <TextBlock Style="{StaticResource ToggleHint}"
-                   Text="Выключено — как в ссылке, а если там нет — по умолчанию Xray: 3 соединения, каждое на 600–900 запросов и 30–50 минут. Пустое поле — значение Xray." />
-        <StackPanel Style="{StaticResource Group}" Visibility="{Binding CustomXmux, Converter={StaticResource BoolToVisibility}}">
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="Соединений (maxConnections)" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding XmuxMaxConnections, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="или потоков (maxConcurrency)" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding XmuxMaxConcurrency, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="cMaxReuseTimes" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding XmuxCMaxReuseTimes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="hMaxRequestTimes" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding XmuxHMaxRequestTimes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="hMaxReusableSecs" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding XmuxHMaxReusableSecs, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="hKeepAlivePeriod, с" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding XmuxHKeepAlivePeriod, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-        </StackPanel>
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,14" />
 
-        <ui:ToggleSwitch Content="Шумы перед подключением Hysteria2" IsChecked="{Binding Noises}" />
-        <TextBlock Style="{StaticResource ToggleHint}"
-                   Text="Перед первым пакетом QUIC уходят мусорные данные — фильтру провайдера сложнее узнать Hysteria2." />
-        <StackPanel Style="{StaticResource Group}" Visibility="{Binding Noises, Converter={StaticResource BoolToVisibility}}">
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="Тип" Style="{StaticResource FieldLabel}" Width="202" />
-                <ComboBox ItemsSource="{Binding NoiseTypeChoices}" SelectedItem="{Binding NoiseType}" Width="170" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="{Binding NoisePacketLabel}" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding NoisePacket, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-            <DockPanel Style="{StaticResource FieldRow}">
-                <TextBlock Text="Пауза после шума, мс" Style="{StaticResource FieldLabel}" Width="202" />
-                <TextBox Text="{Binding NoiseDelay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-            </DockPanel>
-        </StackPanel>
+                <!-- Режим XHTTP -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Режим XHTTP" Style="{StaticResource Title}" />
+                        <TextBlock Text="auto подходит почти всегда. packet-up — при обрывах XHTTP через несколько секунд; stream-one — один запрос на соединение."
+                                   Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding XhttpModeChoices}" SelectedItem="{Binding XhttpMode}"
+                              Width="160" VerticalAlignment="Center" AutomationProperties.Name="Режим XHTTP" />
+                </Grid>
+            </StackPanel>
+        </Border>
 
-        <DockPanel Style="{StaticResource FieldRow}">
-            <TextBlock Text="Смена портов Hysteria2, раз в N с" Style="{StaticResource FieldLabel}" />
-            <TextBox Text="{Binding HopInterval, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FieldBox}" />
-        </DockPanel>
-        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
-                   Text="Только если в ссылке hy2 диапазон портов (host:20000-30000 или mport=…) и сервер слушает весь диапазон." />
+        <!-- Карточка 2: VLESS — фрагментация, mux, XMUX -->
+        <Border Style="{StaticResource SettingsCard}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="VLESS — фрагментация и мультиплексирование" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="Меняйте, если провайдер начал рвать или замедлять соединения. Значения по умолчанию подходят большинству сетей."
+                           Style="{StaticResource Sub}" Margin="0,3,0,14" />
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,0,0,14" />
 
-        <TextBlock Text="{Binding Error}" Foreground="{x:Static local:StatusBrushes.Error}" TextWrapping="Wrap" Margin="0,0,0,8"
+                <!-- Фрагментация TLS ClientHello -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Фрагментация TLS ClientHello" Style="{StaticResource Title}" />
+                        <TextBlock Text="Начало TLS-соединения уходит кусками: фильтр провайдера не видит имя сайта и не рвёт REALITY."
+                                   Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding Fragment}" VerticalAlignment="Center"
+                                     AutomationProperties.Name="Фрагментация TLS ClientHello" />
+                </Grid>
+                <Border Style="{StaticResource RecessedPanel}" Margin="0,12,0,0" Padding="14,10"
+                        local:Motion.IsOpen="{Binding Fragment}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Что резать (tlshello или 1-3)" Style="{StaticResource ParamLabel}" />
+                            <TextBox Grid.Column="1" Text="{Binding FragmentPackets, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Длина куска, байт" Style="{StaticResource ParamLabel}" />
+                            <TextBox Grid.Column="1" Text="{Binding FragmentLength, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Пауза между кусками, мс" Style="{StaticResource ParamLabel}" />
+                            <TextBox Grid.Column="1" Text="{Binding FragmentInterval, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,14" />
+
+                <!-- Мультиплексирование (mux) -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Мультиплексирование (mux) для VLESS по TCP" Style="{StaticResource Title}" />
+                        <TextBlock Text="Несколько соединений идут внутри одного — меньше рукопожатий. У Vision через mux идёт только UDP; у XHTTP свой XMUX."
+                                   Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding Mux}" VerticalAlignment="Center"
+                                     AutomationProperties.Name="Мультиплексирование mux" />
+                </Grid>
+                <Border Style="{StaticResource RecessedPanel}" Margin="0,12,0,0" Padding="14,10"
+                        local:Motion.IsOpen="{Binding Mux}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Потоков TCP" Style="{StaticResource ParamLabel}" />
+                            <TextBox Grid.Column="1" Text="{Binding MuxConcurrency, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Потоков UDP (xudp)" Style="{StaticResource ParamLabel}" />
+                            <TextBox Grid.Column="1" Text="{Binding XudpConcurrency, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,14" />
+
+                <!-- Свои параметры XMUX -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Свои параметры XMUX (XHTTP)" Style="{StaticResource Title}" />
+                        <TextBlock Text="Выключено — как в ссылке или по умолчанию Xray (3 соединения, 600–900 запросов, 30–50 мин). Пустое поле — значение Xray."
+                                   Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding CustomXmux}" VerticalAlignment="Center"
+                                     AutomationProperties.Name="Свои параметры XMUX" />
+                </Grid>
+                <Border Style="{StaticResource RecessedPanel}" Margin="0,12,0,0" Padding="14,10"
+                        local:Motion.IsOpen="{Binding CustomXmux}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Соединений (maxConnections)" Style="{StaticResource ParamLabel}" />
+                            <TextBox Grid.Column="1" Text="{Binding XmuxMaxConnections, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="или потоков (maxConcurrency)" Style="{StaticResource ParamLabel}" />
+                            <TextBox Grid.Column="1" Text="{Binding XmuxMaxConcurrency, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="cMaxReuseTimes" Style="{StaticResource ParamLabel}" FontFamily="{StaticResource FontMono}" FontSize="12" />
+                            <TextBox Grid.Column="1" Text="{Binding XmuxCMaxReuseTimes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="hMaxRequestTimes" Style="{StaticResource ParamLabel}" FontFamily="{StaticResource FontMono}" FontSize="12" />
+                            <TextBox Grid.Column="1" Text="{Binding XmuxHMaxRequestTimes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="hMaxReusableSecs" Style="{StaticResource ParamLabel}" FontFamily="{StaticResource FontMono}" FontSize="12" />
+                            <TextBox Grid.Column="1" Text="{Binding XmuxHMaxReusableSecs, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="hKeepAlivePeriod, с" Style="{StaticResource ParamLabel}" FontFamily="{StaticResource FontMono}" FontSize="12" />
+                            <TextBox Grid.Column="1" Text="{Binding XmuxHKeepAlivePeriod, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Карточка 3: Hysteria2 -->
+        <Border Style="{StaticResource SettingsCard}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Hysteria2" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="Шумовые пакеты перед QUIC-рукопожатием и переключение портов."
+                           Style="{StaticResource Sub}" Margin="0,3,0,14" />
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,0,0,14" />
+
+                <!-- Шумы -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Шумы перед подключением" Style="{StaticResource Title}" />
+                        <TextBlock Text="Перед первым пакетом QUIC уходят мусорные данные — фильтру провайдера сложнее узнать Hysteria2."
+                                   Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding Noises}" VerticalAlignment="Center"
+                                     AutomationProperties.Name="Шумы перед подключением Hysteria2" />
+                </Grid>
+                <Border Style="{StaticResource RecessedPanel}" Margin="0,12,0,0" Padding="14,10"
+                        local:Motion.IsOpen="{Binding Noises}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Тип шума" Style="{StaticResource ParamLabel}" />
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding NoiseTypeChoices}" SelectedItem="{Binding NoiseType}" Width="156" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding NoisePacketLabel}" Style="{StaticResource ParamLabel}" />
+                            <TextBox Grid.Column="1" Text="{Binding NoisePacket, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Пауза после шума, мс" Style="{StaticResource ParamLabel}" />
+                            <TextBox Grid.Column="1" Text="{Binding NoiseDelay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParamInput}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,14" />
+
+                <!-- Смена портов -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Смена портов (раз в N с)" Style="{StaticResource Title}" />
+                        <TextBlock Text="Только если в ссылке hy2 указан диапазон портов (host:20000-30000 или mport=…) и сервер слушает весь диапазон."
+                                   Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ui:TextBox Grid.Column="1" Text="{Binding HopInterval, UpdateSourceTrigger=PropertyChanged}"
+                                Width="116" FontFamily="{StaticResource FontMono}" Typography.NumeralAlignment="Tabular"
+                                VerticalAlignment="Center" AutomationProperties.Name="Смена портов Hysteria2" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Ошибка и сброс -->
+        <TextBlock Text="{Binding Error}" Foreground="{x:Static local:StatusBrushes.Error}"
+                   FontSize="12.5" TextWrapping="Wrap" Margin="2,0,2,10"
                    Visibility="{Binding Error, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-        <ui:Button Content="Сбросить по умолчанию" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ResetCommand}" />
+
+        <Button Style="{StaticResource SecondaryButton}" Command="{Binding ResetCommand}" HorizontalAlignment="Left"
+                AutomationProperties.Name="Сбросить по умолчанию">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:SymbolIcon Symbol="ArrowReset24" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="Сбросить по умолчанию" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
     </StackPanel>
 </UserControl>

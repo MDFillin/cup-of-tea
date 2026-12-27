@@ -260,22 +260,18 @@ public static class XrayConfigBuilder
         var address = addressOverride ?? p.Host;
         var (protocol, settings) = p switch
         {
-            // У VLESS в xray 26 — плоская запись.
+            // В xray 26.12+ для всех исходящих протоколов используется плоская запись settings.
             VlessProfile v => ("vless", new JsonObject
             {
                 ["address"] = address, ["port"] = p.Port, ["id"] = v.Uuid, ["encryption"] = v.Encryption,
             }.Also(o => { if (!string.IsNullOrEmpty(v.Flow)) o["flow"] = v.Flow; })),
             TrojanProfile t => ("trojan", new JsonObject
             {
-                ["servers"] = new JsonArray(new JsonObject { ["address"] = address, ["port"] = p.Port, ["password"] = t.Password }),
+                ["address"] = address, ["port"] = p.Port, ["password"] = t.Password,
             }),
             VmessProfile m => ("vmess", new JsonObject
             {
-                ["vnext"] = new JsonArray(new JsonObject
-                {
-                    ["address"] = address, ["port"] = p.Port,
-                    ["users"] = new JsonArray(new JsonObject { ["id"] = m.Uuid, ["security"] = m.Cipher }),
-                }),
+                ["address"] = address, ["port"] = p.Port, ["id"] = m.Uuid, ["security"] = m.Cipher,
             }),
             _ => throw new ConfigException($"Неподдерживаемый профиль: {p.GetType().Name}"),
         };
@@ -403,10 +399,10 @@ public static class XrayConfigBuilder
             ["protocol"] = "shadowsocks",
             ["settings"] = new JsonObject
             {
-                ["servers"] = new JsonArray(new JsonObject
-                {
-                    ["address"] = addressOverride ?? p.Host, ["port"] = p.Port, ["method"] = p.Method, ["password"] = p.Password,
-                }),
+                ["address"] = addressOverride ?? p.Host,
+                ["port"] = p.Port,
+                ["method"] = p.Method,
+                ["password"] = p.Password,
             },
         };
         if (stream.Count > 0)
@@ -417,18 +413,15 @@ public static class XrayConfigBuilder
     /// <summary>Обычный прокси-сервер (SOCKS5, HTTP или HTTPS поверх TLS).</summary>
     private static JsonObject BuildProxy(ProxyProfile p, string tag, string? bindInterface, string? addressOverride)
     {
-        var server = new JsonObject
+        var settings = new JsonObject
         {
             ["address"] = addressOverride ?? p.Host,
             ["port"] = p.Port,
         };
         if (!string.IsNullOrEmpty(p.Username) || !string.IsNullOrEmpty(p.Password))
         {
-            server["users"] = new JsonArray(new JsonObject
-            {
-                ["user"] = p.Username ?? "",
-                ["pass"] = p.Password ?? "",
-            });
+            settings["user"] = p.Username ?? "";
+            settings["pass"] = p.Password ?? "";
         }
 
         var stream = new JsonObject();
@@ -451,7 +444,7 @@ public static class XrayConfigBuilder
         {
             ["tag"] = tag,
             ["protocol"] = p.Scheme == ProxyScheme.Socks5 ? "socks" : "http",
-            ["settings"] = new JsonObject { ["servers"] = new JsonArray(server) },
+            ["settings"] = settings,
         };
         if (stream.Count > 0)
             outbound["streamSettings"] = stream;

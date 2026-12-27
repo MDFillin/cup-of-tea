@@ -101,10 +101,16 @@ public sealed class AppSettings
     /// <summary>Свёрнутые группы в списке серверов (имя подписки или «Свои»).</summary>
     public List<string> CollapsedGroups { get; set; } = [];
 
+    /// <summary>Тема оформления: dark, light или system (по настройкам Windows).</summary>
+    public string ThemeMode { get; set; } = "dark";
+
+    /// <summary>Расположение навигации: top (верхняя панель по умолчанию) или rail (боковая панель слева).</summary>
+    public string NavLayout { get; set; } = "top";
+
     /// <summary>Зимнее оформление: auto (с 1 декабря по февраль), on, off — см. PVpn.Core.Season.</summary>
     public string WinterTheme { get; set; } = "auto";
 
-    /// <summary>Цветовая палитра интерфейса (mint, ocean, amber, violet, crimson, mono).</summary>
+    /// <summary>Совместимость со старыми файлами settings.json (ранее хранились цветные палитры).</summary>
     public string ColorPalette { get; set; } = "mint";
 
     /// <summary>Пинг серверов при запуске и после обновления подписки.</summary>

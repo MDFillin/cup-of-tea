@@ -134,16 +134,26 @@ public class ProxyProfileTests
 
         var socks = Out(SocksAuth);
         Assert.Equal("socks", (string?)socks["protocol"]);
-        Assert.Equal("alice", (string?)socks["settings"]!["servers"]![0]!["users"]![0]!["user"]);
-        Assert.Equal("s3cr@t", (string?)socks["settings"]!["servers"]![0]!["users"]![0]!["pass"]);
+        Assert.Equal("203.0.113.30", (string?)socks["settings"]!["address"]);
+        Assert.Equal(1080, (int?)socks["settings"]!["port"]);
+        Assert.Equal("alice", (string?)socks["settings"]!["user"]);
+        Assert.Equal("s3cr@t", (string?)socks["settings"]!["pass"]);
+        Assert.Null(socks["settings"]!["servers"]);
         Assert.Null(socks["streamSettings"]?["security"]);
 
         var socksNoAuth = Out(SocksNoAuth);
-        Assert.Null(socksNoAuth["settings"]!["servers"]![0]!["users"]);
+        Assert.Equal("203.0.113.30", (string?)socksNoAuth["settings"]!["address"]);
+        Assert.Null(socksNoAuth["settings"]!["user"]);
+        Assert.Null(socksNoAuth["settings"]!["pass"]);
+        Assert.Null(socksNoAuth["settings"]!["servers"]);
 
         var http = Out(HttpAuth);
         Assert.Equal("http", (string?)http["protocol"]);
-        Assert.Equal("bob", (string?)http["settings"]!["servers"]![0]!["users"]![0]!["user"]);
+        Assert.Equal("203.0.113.31", (string?)http["settings"]!["address"]);
+        Assert.Equal(8080, (int?)http["settings"]!["port"]);
+        Assert.Equal("bob", (string?)http["settings"]!["user"]);
+        Assert.Equal("p4ss", (string?)http["settings"]!["pass"]);
+        Assert.Null(http["settings"]!["servers"]);
         Assert.Null(http["streamSettings"]?["security"]);
 
         var https = Out(HttpsPinned);

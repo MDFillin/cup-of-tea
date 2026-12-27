@@ -7,14 +7,31 @@ namespace PVpn.App;
 
 /// <summary>
 /// Редкий тихий снег за содержимым главной (зимнее оформление). Рисуется сам, без элементов на каждую снежинку;
-/// идёт, только пока виден, и стоит на месте, если в Windows выключена анимация.
+/// адаптируется к тёмной и светлой теме, идёт только пока виден и стоит на месте, если в Windows выключена анимация.
 /// </summary>
 public sealed class Snowfall : FrameworkElement
 {
     private const int MaxFlakes = 60;
     private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(50);
-    private static readonly Brush[] Shades = [Frozen(0x2E), Frozen(0x4A), Frozen(0x6E), Frozen(0x96)];
 
+    // Тёмная тема: ледяно-белые снежинки; светлая тема: прохладный серебристо-грифельный оттенок (виден на #F1F5F9/#F5F5F5).
+    private static readonly Brush[] DarkShades =
+    [
+        Frozen(0x2E, 0xE6, 0xF4, 0xFF),
+        Frozen(0x4A, 0xE6, 0xF4, 0xFF),
+        Frozen(0x6E, 0xE6, 0xF4, 0xFF),
+        Frozen(0x96, 0xE6, 0xF4, 0xFF),
+    ];
+
+    private static readonly Brush[] LightShades =
+    [
+        Frozen(0x26, 0x52, 0x67, 0x7E),
+        Frozen(0x3D, 0x52, 0x67, 0x7E),
+        Frozen(0x58, 0x52, 0x67, 0x7E),
+        Frozen(0x78, 0x52, 0x67, 0x7E),
+    ];
+
+    private Brush[] activeShades = Themes.IsLight == true ? LightShades : DarkShades;
     private readonly DispatcherTimer timer = new(DispatcherPriority.Render) { Interval = Frame };
     private readonly Random random = new();
     private Flake[] flakes = [];
@@ -72,6 +89,7 @@ public sealed class Snowfall : FrameworkElement
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        activeShades = ResolveShades();
         ownerWindow = Window.GetWindow(this);
         if (ownerWindow != null)
             ownerWindow.StateChanged += OnWindowStateChanged;
@@ -82,6 +100,23 @@ public sealed class Snowfall : FrameworkElement
             systemEventsSubscribed = true;
         }
         UpdateRunning();
+        InvalidateVisual();
+    }
+
+    private Brush[] ResolveShades()
+    {
+        if (Themes.IsLight is { } isLight)
+            return isLight ? LightShades : DarkShades;
+
+        // Резервная проверка по яркости кисти TextPrimaryBrush (если контрол загружен вне Themes.Apply).
+        if (TryFindResource("TextPrimaryBrush") is SolidColorBrush textBrush)
+        {
+            var c = textBrush.Color;
+            var luminance = 0.299 * c.R + 0.587 * c.G + 0.114 * c.B;
+            return luminance < 128 ? LightShades : DarkShades;
+        }
+
+        return DarkShades;
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -172,7 +207,7 @@ public sealed class Snowfall : FrameworkElement
             Drift = 4 + random.NextDouble() * 12,
             Phase = random.NextDouble() * Math.PI * 2,
             PhaseSpeed = 0.3 + random.NextDouble() * 0.7,
-            Shade = Math.Min(Shades.Length - 1, (int)(depth * Shades.Length)),
+            Shade = Math.Min(DarkShades.Length - 1, (int)(depth * DarkShades.Length)),
         };
     }
 
@@ -219,15 +254,16 @@ public sealed class Snowfall : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
+        var shades = activeShades;
         foreach (var f in flakes)
-            dc.DrawEllipse(Shades[f.Shade], null, new Point(f.X + Math.Sin(f.Phase) * f.Drift, f.Y), f.Radius, f.Radius);
+            dc.DrawEllipse(shades[f.Shade], null, new Point(f.X + Math.Sin(f.Phase) * f.Drift, f.Y), f.Radius, f.Radius);
         foreach (var p in puffs)
-            dc.DrawEllipse(Shades[p.Life > 0.6 ? 3 : 2], null, new Point(p.X, p.Y), p.Radius, p.Radius);
+            dc.DrawEllipse(shades[p.Life > 0.6 ? 3 : 2], null, new Point(p.X, p.Y), p.Radius, p.Radius);
     }
 
-    private static Brush Frozen(byte alpha)
+    private static Brush Frozen(byte alpha, byte r, byte g, byte b)
     {
-        var brush = new SolidColorBrush(Color.FromArgb(alpha, 0xE6, 0xF4, 0xFF));
+        var brush = new SolidColorBrush(Color.FromArgb(alpha, r, g, b));
         brush.Freeze();
         return brush;
     }

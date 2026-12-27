@@ -174,4 +174,26 @@ public class CoreUpdateTests
         var cores = CorePaths.Resolve(allowDevFallback: true);
         Assert.Null(await CoreSelfTest.RunAsync(kind, kind == CoreKind.Xray ? cores.Xray : cores.SingBox));
     }
+
+    [Fact]
+    public void ExtractsDiagnosticErrorLineSkippingXrayBannerAndInfo()
+    {
+        var xrayOutput = """
+            Xray 26.12.22 (Xray, Penetrates Everything.) cb0b20e (go1.27.5 windows/amd64)
+            A unified platform for anti-censorship.
+            2026/12/27 14:47:51.219121 [Info] infra/conf/serial: Reading config: &{Name:stdin: Format:json}
+            2026/12/27 14:47:51.219665 [Warning] common/errors: The feature WebSocket transport is deprecated.
+            Failed to start: main: failed to load config files: [stdin:] > common/errors: The feature Trojan outbound "settings.servers" has been removed.
+            """;
+        var extracted = CoreSelfTest.ExtractErrorLine(xrayOutput);
+        Assert.StartsWith("Failed to start:", extracted);
+        Assert.Contains("settings.servers", extracted);
+
+        Assert.Equal("FATAL[0000] decode config: invalid json",
+            CoreSelfTest.ExtractErrorLine("INFO[0000] check\nFATAL[0000] decode config: invalid json\n"));
+        Assert.Equal("unexpected failure line",
+            CoreSelfTest.ExtractErrorLine("Xray 26.12.22 (Xray, Penetrates Everything.) cb0b20e\nA unified platform for anti-censorship.\nunexpected failure line"));
+        Assert.Equal("ошибка без текста", CoreSelfTest.ExtractErrorLine("  \r\n  "));
+        Assert.EndsWith("…", CoreSelfTest.ExtractErrorLine("Failed to start: " + new string('x', 600)));
+    }
 }

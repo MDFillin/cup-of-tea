@@ -88,24 +88,58 @@ public sealed partial class ProfileItem(Profile profile, string? subscription = 
 
 public static class StatusBrushes
 {
-    private static readonly Brush Green = Freeze(0x34, 0xD3, 0x99);
-    private static readonly Brush Ice = Freeze(0x5E, 0xDC, 0xF2);
+    // Dark theme semantic brushes (Obsidian Monochrome Liquid Glass)
+    private static readonly Brush DarkOn = Freeze(0x4A, 0xDE, 0x80);
+    private static readonly Brush DarkBusy = Freeze(0xFB, 0xBF, 0x24);
+    private static readonly Brush DarkError = Freeze(0xF8, 0x71, 0x71);
+    private static readonly Brush DarkOff = Freeze(0x73, 0x73, 0x73);
+    private static readonly Brush DarkOnSoft = Freeze(0x24, 0x4A, 0xDE, 0x80);
+    private static readonly Brush DarkBusySoft = Freeze(0x24, 0xFB, 0xBF, 0x24);
+    private static readonly Brush DarkErrorSoft = Freeze(0x26, 0xF8, 0x71, 0x71);
+    private static readonly Brush DarkOffSoft = Freeze(0x14, 0xF5, 0xF5, 0xF5);
 
-    public static Brush Off { get; } = Freeze(0x8A, 0x93, 0xA6);
-    public static Brush Busy { get; } = Freeze(0xF5, 0xB5, 0x44);
+    // Light theme semantic brushes (WCAG AA+ contrast on #FFFFFF / #F5F5F5)
+    private static readonly Brush LightOn = Freeze(0x15, 0x80, 0x3D);
+    private static readonly Brush LightBusy = Freeze(0xB4, 0x53, 0x09);
+    private static readonly Brush LightError = Freeze(0xDC, 0x26, 0x26);
+    private static readonly Brush LightOff = Freeze(0x77, 0x77, 0x77);
+    private static readonly Brush LightOnSoft = Freeze(0x1F, 0x15, 0x80, 0x3D);
+    private static readonly Brush LightBusySoft = Freeze(0x1F, 0xB4, 0x53, 0x09);
+    private static readonly Brush LightErrorSoft = Freeze(0x1F, 0xDC, 0x26, 0x26);
+    private static readonly Brush LightOffSoft = Freeze(0x12, 0x17, 0x17, 0x17);
 
-    /// <summary>«Защищено» и хороший пинг: цвет акцента текущей палитры (зимой — ледяной, см. <see cref="Themes"/>).</summary>
-    public static Brush On { get; private set; } = Green;
-    public static Brush Error { get; } = Freeze(0xF8, 0x71, 0x71);
+    public static Brush Off { get; private set; } = DarkOff;
+    public static Brush Busy { get; private set; } = DarkBusy;
+    public static Brush On { get; private set; } = DarkOn;
+    public static Brush Error { get; private set; } = DarkError;
+
+    public static Brush OffSoft { get; private set; } = DarkOffSoft;
+    public static Brush BusySoft { get; private set; } = DarkBusySoft;
+    public static Brush OnSoft { get; private set; } = DarkOnSoft;
+    public static Brush ErrorSoft { get; private set; } = DarkErrorSoft;
 
     /// <summary>До создания окна: x:Static читает значения при загрузке разметки.</summary>
-    public static void Apply(bool winter) => On = winter ? Ice : Green;
-
-    public static void Apply(Color accent) => On = Freeze(accent.R, accent.G, accent.B);
-
-    private static Brush Freeze(byte r, byte g, byte b)
+    public static void ApplyTheme(bool isLight)
     {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        On = isLight ? LightOn : DarkOn;
+        Busy = isLight ? LightBusy : DarkBusy;
+        Error = isLight ? LightError : DarkError;
+        Off = isLight ? LightOff : DarkOff;
+        OnSoft = isLight ? LightOnSoft : DarkOnSoft;
+        BusySoft = isLight ? LightBusySoft : DarkBusySoft;
+        ErrorSoft = isLight ? LightErrorSoft : DarkErrorSoft;
+        OffSoft = isLight ? LightOffSoft : DarkOffSoft;
+    }
+
+    public static void Apply(bool winter) => ApplyTheme(isLight: false);
+
+    public static void Apply(Color accent) => ApplyTheme(isLight: false);
+
+    private static Brush Freeze(byte r, byte g, byte b) => Freeze(0xFF, r, g, b);
+
+    private static Brush Freeze(byte a, byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
         brush.Freeze();
         return brush;
     }

@@ -189,6 +189,59 @@ public class ServerConfigTests
     }
 
     [Fact]
+    public void RuntimeAndPingFlattenLegacyPanelOutbounds()
+    {
+        var raw = Sample();
+        raw["outbounds"]!.AsArray().Add(new JsonObject
+        {
+            ["tag"] = "legacy-trojan",
+            ["protocol"] = "trojan",
+            ["settings"] = new JsonObject
+            {
+                ["servers"] = new JsonArray(new JsonObject { ["address"] = "t.example.com", ["port"] = 443, ["password"] = "secret" }),
+            },
+        });
+        raw["outbounds"]!.AsArray().Add(new JsonObject
+        {
+            ["tag"] = "legacy-socks",
+            ["protocol"] = "socks",
+            ["settings"] = new JsonObject
+            {
+                ["servers"] = new JsonArray(new JsonObject
+                {
+                    ["address"] = "s.example.com",
+                    ["port"] = 1080,
+                    ["users"] = new JsonArray(new JsonObject { ["user"] = "u1", ["pass"] = "p1" }),
+                }),
+            },
+        });
+
+        var profile = Server(raw);
+        var runtime = XrayConfigBuilder.Build(profile, Tun);
+        var outbounds = runtime["outbounds"]!.AsArray().OfType<JsonObject>().ToDictionary(o => (string)o["tag"]!);
+
+        var vless = outbounds["proxy"]["settings"]!;
+        Assert.Null(vless["vnext"]);
+        Assert.Equal("a.example.com", (string?)vless["address"]);
+        Assert.Equal(443, (int?)vless["port"]);
+        Assert.Equal(LinkParserTests.Uuid, (string?)vless["id"]);
+        Assert.Equal("xtls-rprx-vision", (string?)vless["flow"]);
+
+        var trojan = outbounds["legacy-trojan"]["settings"]!;
+        Assert.Null(trojan["servers"]);
+        Assert.Equal(("t.example.com", 443, "secret"), ((string?)trojan["address"], (int?)trojan["port"], (string?)trojan["password"]));
+
+        var socks = outbounds["legacy-socks"]["settings"]!;
+        Assert.Null(socks["servers"]);
+        Assert.Equal(("s.example.com", 1080, "u1", "p1"), ((string?)socks["address"], (int?)socks["port"], (string?)socks["user"], (string?)socks["pass"]));
+
+        var ping = ServerConfigs.PingOutbounds(profile, "ping-0", null).Single();
+        Assert.Null(ping["settings"]!["vnext"]);
+        Assert.Equal("a.example.com", (string?)ping["settings"]!["address"]);
+        Assert.Equal(LinkParserTests.Uuid, (string?)ping["settings"]!["id"]);
+    }
+
+    [Fact]
     public async Task XrayAcceptsRuntimeConfigs()
     {
         var cores = CorePaths.Resolve(allowDevFallback: true);

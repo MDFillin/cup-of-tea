@@ -13,9 +13,9 @@
                 <ResourceDictionary Source="Theme.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-            <!-- Кнопки WPF-UI при нажатии чуть «утапливаются» (здесь, а не в Theme.xaml: нужен стиль из ControlsDictionary) -->
+            <!-- Тактильное сжатие 0.97 для кнопок WPF-UI (здесь, а не в Theme.xaml: нужен стиль из ControlsDictionary) -->
             <Style TargetType="ui:Button" BasedOn="{StaticResource DefaultUiButtonStyle}">
-                <Setter Property="local:Motion.PressScale" Value="0.95" />
+                <Setter Property="local:Motion.PressScale" Value="0.97" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

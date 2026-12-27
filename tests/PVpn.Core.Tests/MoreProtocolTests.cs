@@ -15,7 +15,7 @@ public class MoreProtocolTests
     internal const string TrojanWsTls = "trojan://tr0jan-pass@203.0.113.20:443?security=tls&sni=www.example.com&type=ws&path=%2Fws&host=cdn.example.com&fp=chrome#trojan-ws";
     internal const string TrojanXhttpReality = $"trojan://tr0jan-pass@203.0.113.20:443?type=xhttp&security=reality&sni=www.example.com&fp=firefox&pbk={Pbk}&sid=0123abcd&spx=%2F&host=www.example.com&path=%2Fframes&mode=packet-up#trojan-xhttp";
     internal const string VlessGrpcTls = $"vless://{Uuid}@203.0.113.21:443?type=grpc&security=tls&encryption=none&sni=grpc.example.com&fp=firefox&serviceName=notes.v1.Sync&mode=gun#vless-grpc";
-    internal const string VlessHttpUpgrade = $"vless://{Uuid}@203.0.113.21:8080?type=httpupgrade&security=none&path=%2Fup&host=up.example.com#vless-hu";
+    internal const string VlessHttpUpgrade = $"vless://{Uuid}@10.0.0.21:8080?type=httpupgrade&security=none&path=%2Fup&host=up.example.com#vless-hu";
     internal const string SsSip002 = "ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpzM2NyZXQ@203.0.113.22:8388#ss-sip002";
     internal const string Ss2022 = "ss://2022-blake3-aes-128-gcm:AAECAwQFBgcICQoLDA0ODw%3D%3D@203.0.113.22:8389#ss-2022";
 
@@ -112,14 +112,21 @@ public class MoreProtocolTests
 
         var trojan = Out(TrojanWsTls);
         Assert.Equal("trojan", (string?)trojan["protocol"]);
-        Assert.Equal("tr0jan-pass", (string?)trojan["settings"]!["servers"]![0]!["password"]);
+        Assert.Equal("203.0.113.20", (string?)trojan["settings"]!["address"]);
+        Assert.Equal(443, (int?)trojan["settings"]!["port"]);
+        Assert.Equal("tr0jan-pass", (string?)trojan["settings"]!["password"]);
+        Assert.Null(trojan["settings"]!["servers"]);
         Assert.Equal("/ws", (string?)trojan["streamSettings"]!["wsSettings"]!["path"]);
         Assert.Equal("www.example.com", (string?)trojan["streamSettings"]!["tlsSettings"]!["serverName"]);
         // Фрагментация ClientHello — и для Trojan поверх TLS.
         Assert.Equal(XrayConfigBuilder.FragmentTag, (string?)trojan["streamSettings"]!["sockopt"]!["dialerProxy"]);
 
         var vmess = Out(VmessJson("ws", "tls"));
-        Assert.Equal("auto", (string?)vmess["settings"]!["vnext"]![0]!["users"]![0]!["security"]);
+        Assert.Equal("203.0.113.23", (string?)vmess["settings"]!["address"]);
+        Assert.Equal(443, (int?)vmess["settings"]!["port"]);
+        Assert.Equal(Uuid, (string?)vmess["settings"]!["id"]);
+        Assert.Equal("auto", (string?)vmess["settings"]!["security"]);
+        Assert.Null(vmess["settings"]!["vnext"]);
 
         var grpc = Out(VlessGrpcTls);
         Assert.Equal("notes.v1.Sync", (string?)grpc["streamSettings"]!["grpcSettings"]!["serviceName"]);
@@ -127,7 +134,11 @@ public class MoreProtocolTests
 
         var ss = Out(SsSip002);
         Assert.Equal("shadowsocks", (string?)ss["protocol"]);
-        Assert.Equal("chacha20-ietf-poly1305", (string?)ss["settings"]!["servers"]![0]!["method"]);
+        Assert.Equal("203.0.113.22", (string?)ss["settings"]!["address"]);
+        Assert.Equal(8388, (int?)ss["settings"]!["port"]);
+        Assert.Equal("chacha20-ietf-poly1305", (string?)ss["settings"]!["method"]);
+        Assert.Equal("s3cret", (string?)ss["settings"]!["password"]);
+        Assert.Null(ss["settings"]!["servers"]);
     }
 
     [Theory]

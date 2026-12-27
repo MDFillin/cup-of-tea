@@ -39,4 +39,19 @@ public partial class ServersPage : UserControl
         if (sender is ToggleButton { DataContext: CollectionViewGroup { Name: string group } } toggle)
             Vm.SetGroupExpanded(group, toggle.IsChecked == true);
     }
+
+    private void ClearServerSearch_Click(object sender, RoutedEventArgs e)
+    {
+        Vm.ServerFilter = "";
+        ServerSearchBox.Focus();
+    }
+
+    private void ServerSearchBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && !string.IsNullOrEmpty(Vm.ServerFilter))
+        {
+            Vm.ServerFilter = "";
+            e.Handled = true;
+        }
+    }
 }

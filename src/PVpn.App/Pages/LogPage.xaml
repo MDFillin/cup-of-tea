@@ -7,22 +7,84 @@
              xmlns:local="clr-namespace:PVpn.App"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
-    <!-- ───────── Журнал ───────── -->
-    <DockPanel MaxWidth="1240" Margin="32,20,32,16" local:Motion.FadeInOnShow="True" Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=5}">
-        <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Журнал" Style="{StaticResource H1}" />
-            <TextBlock Text="Сообщения программы, службы и ядер — без ключей и ссылок" Style="{StaticResource Sub}" FontSize="14" />
-        </StackPanel>
-        <WrapPanel DockPanel.Dock="Top" Margin="0,16,0,12">
-            <ui:Button Content="Копировать" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyLogsCommand}" />
-            <ui:Button Content="Восстановить сеть" Icon="{ui:SymbolIcon Wrench24}" Margin="8,0,0,0" Command="{Binding RepairCommand}"
-                       ToolTip="Отключиться и вернуть маршруты, kill switch, DNS и системный прокси к исходным" />
-            <ui:Button Content="Сохранить диагностику" Icon="{ui:SymbolIcon DocumentArrowDown24}" Margin="8,0,0,0" Command="{Binding SaveDiagnosticsCommand}"
-                       ToolTip="Архив на рабочем столе: журналы, сеть, настройки и серверы — без ключей. Его можно отправить тому, кто помогает разобраться." />
-        </WrapPanel>
-        <TextBox x:Name="LogBox" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
-                 FontFamily="Cascadia Mono, Consolas" FontSize="12.5" TextWrapping="NoWrap"
-                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                 VerticalContentAlignment="Top" TextChanged="LogBox_TextChanged" IsVisibleChanged="LogBox_IsVisibleChanged" />
+    <UserControl.Resources>
+        <!-- Чистый read-only моноширинный терминал внутри RecessedPanel (без наложенных рамок WPF-UI) -->
+        <Style x:Key="LogConsoleTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource AccentPrimaryBrush}" />
+            <Setter Property="SelectionOpacity" Value="0.24" />
+            <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="Transparent" BorderThickness="0" SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                          Padding="{TemplateBinding Padding}"
+                                          HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
+                                          VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- ───────── Лог ───────── -->
+    <DockPanel MaxWidth="1240" Margin="24,18,24,14" local:Motion.FadeInOnShow="True"
+               Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=5}">
+
+        <!-- Заголовок H1 и правая монохромная панель инструментов -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
+                <TextBlock Text="Лог" Style="{StaticResource H1}" />
+                <TextBlock Text="Сообщения программы, службы и ядер — без ключей и ссылок" Style="{StaticResource Sub}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="11,0" FontSize="12"
+                        Command="{Binding CopyLogsCommand}" AutomationProperties.Name="Копировать лог">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Copy24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Копировать" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="11,0" FontSize="12" Margin="6,0,0,0"
+                        Command="{Binding RepairCommand}" AutomationProperties.Name="Восстановить сеть"
+                        ToolTip="Отключиться и вернуть маршруты, kill switch, DNS и системный прокси к исходным">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Wrench24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Восстановить сеть" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="11,0" FontSize="12" Margin="6,0,0,0"
+                        Command="{Binding SaveDiagnosticsCommand}" AutomationProperties.Name="Сохранить диагностику"
+                        ToolTip="Архив на рабочем столе: журналы, сеть, настройки и серверы — без ключей. Его можно отправить тому, кто помогает разобраться.">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="DocumentArrowDown24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Сохранить диагностику" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Полноразмерная утопленная панель моноширинного лога -->
+        <Border Style="{StaticResource RecessedPanel}" Padding="12">
+            <TextBox x:Name="LogBox" Style="{StaticResource LogConsoleTextBox}"
+                     Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
+                     TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                     Padding="0,0,10,4" VerticalContentAlignment="Top" AutomationProperties.Name="Журнал работы"
+                     TextChanged="LogBox_TextChanged" IsVisibleChanged="LogBox_IsVisibleChanged" />
+        </Border>
     </DockPanel>
 </UserControl>

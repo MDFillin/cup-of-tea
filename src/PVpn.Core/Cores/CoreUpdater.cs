@@ -375,6 +375,9 @@ public static class CoreSelfTest
         "trojan://self-test@203.0.113.10:443?security=tls&sni=www.example.com&type=ws&path=%2Fws#self-trojan",
         $"vless://{Uuid}@203.0.113.10:443?security=tls&sni=www.example.com&type=grpc&serviceName=svc#self-grpc",
         "ss://2022-blake3-aes-128-gcm:AAECAwQFBgcICQoLDA0ODw%3D%3D@203.0.113.10:8388#self-ss",
+        $"vmess://{Uuid}@203.0.113.10:443?type=tcp&security=tls&sni=www.example.com&encryption=auto#self-vmess",
+        "socks5://self-user:self-pass@203.0.113.10:1080#self-socks",
+        "http://self-user:self-pass@203.0.113.10:8080#self-http",
     ];
 
     /// <summary>null — ядро приняло все конфиги, иначе — что не так.</summary>
@@ -405,7 +408,7 @@ public static class CoreSelfTest
                 {
                     var r = await CoreValidator.ValidateXrayAsync(paths, config.ToJsonString(), ct).ConfigureAwait(false);
                     if (!r.Ok)
-                        return $"{profile.Name}: {FirstLine(r.Output)}";
+                        return $"{profile.Name}: {ExtractErrorLine(r.Output)}";
                 }
             }
             // Профили маршрутизации (geosite:category-ru, category-ads-all, geoip:ru) — в TUN и в режиме прокси.
@@ -418,7 +421,7 @@ public static class CoreSelfTest
             {
                 var r = await CoreValidator.ValidateXrayAsync(paths, XrayConfigBuilder.Build(linkProfile, options).ToJsonString(), ct).ConfigureAwait(false);
                 if (!r.Ok)
-                    return $"профиль маршрутизации: {FirstLine(r.Output)}";
+                    return $"профиль маршрутизации: {ExtractErrorLine(r.Output)}";
             }
             // Сервер из подписки с полным конфигом: маршруты по geosite/geoip, свой DNS, автовыбор, finalmask.
             var server = ServerConfigs.ParseRuntime(ServerConfigSample);
@@ -430,11 +433,12 @@ public static class CoreSelfTest
             {
                 var r = await CoreValidator.ValidateXrayAsync(paths, XrayConfigBuilder.Build(server, options).ToJsonString(), ct).ConfigureAwait(false);
                 if (!r.Ok)
-                    return $"конфиг сервера из подписки: {FirstLine(r.Output)}";
+                    return $"конфиг сервера из подписки: {ExtractErrorLine(r.Output)}";
             }
             // Автовыбор из серверов по ссылкам (балансировщик) со своим профилем маршрутизации.
             var auto = ServerConfigs.ParseRuntime(AutoSelect.Build("self-auto", AutoSelect.IdFor(null), null,
-                Links.Select(l => (LinkParser.Parse(l), BypassRules.Validate(BypassOptions.Default))).ToList()).Config);
+                Links.Select(LinkParser.Parse).Where(AutoSelect.CanJoin)
+                    .Select(p => (p, BypassRules.Validate(BypassOptions.Default))).ToList()).Config);
             foreach (var options in new[]
                      {
                          new XrayOptions { Mode = XrayMode.TunBackend, SocksPort = 23456, SocksUser = "u", SocksPassword = "p4ssw0rd", BindInterface = "Ethernet", Routing = RoutingProfiles.RussiaDirectNoAds },
@@ -443,7 +447,7 @@ public static class CoreSelfTest
             {
                 var r = await CoreValidator.ValidateXrayAsync(paths, XrayConfigBuilder.Build(auto, options).ToJsonString(), ct).ConfigureAwait(false);
                 if (!r.Ok)
-                    return $"автовыбор: {FirstLine(r.Output)}";
+                    return $"автовыбор: {ExtractErrorLine(r.Output)}";
             }
             return null;
         }
@@ -464,7 +468,7 @@ public static class CoreSelfTest
             });
             var r = await CoreValidator.ValidateSingBoxAsync(paths, config.ToJsonString(), ct).ConfigureAwait(false);
             if (!r.Ok)
-                return FirstLine(r.Output);
+                return ExtractErrorLine(r.Output);
         }
         return null;
     }
@@ -503,9 +507,32 @@ public static class CoreSelfTest
         }
         """;
 
-    private static string FirstLine(string output)
+    /// <summary>
+    /// Выбирает диагностическую строку ошибки из вывода «xray run -test» / «sing-box check», пропуская
+    /// баннер («Xray … (Xray, Penetrates Everything.)», «A unified platform…») и служебные [Info]/[Warning].
+    /// </summary>
+    internal static string ExtractErrorLine(string output)
     {
-        var line = output.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "ошибка без текста";
-        return line.Length > 300 ? line[..300] : line;
+        var lines = output.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+        if (lines.Count == 0)
+            return "ошибка без текста";
+
+        var line = lines.FirstOrDefault(IsExplicitErrorLine)
+                   ?? lines.FirstOrDefault(l => !IsBannerOrInfoLine(l))
+                   ?? lines[^1];
+        return line.Length > 500 ? line[..500] + "…" : line;
     }
+
+    private static bool IsExplicitErrorLine(string line) =>
+        line.StartsWith("Failed to start:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("FATAL[", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("ERROR[", StringComparison.OrdinalIgnoreCase)
+        || line.Contains(" [Error] ", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsBannerOrInfoLine(string line) =>
+        (line.StartsWith("Xray ", StringComparison.Ordinal) && line.Contains("(Xray,", StringComparison.Ordinal))
+        || line.StartsWith("A unified platform", StringComparison.OrdinalIgnoreCase)
+        || line.Equals("Configuration OK.", StringComparison.OrdinalIgnoreCase)
+        || line.Contains(" [Info] ", StringComparison.OrdinalIgnoreCase)
+        || line.Contains(" [Warning] ", StringComparison.OrdinalIgnoreCase);
 }

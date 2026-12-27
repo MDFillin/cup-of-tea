@@ -7,44 +7,121 @@
              xmlns:local="clr-namespace:PVpn.App"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
-    <!-- Ядра -->
-    <StackPanel DataContext="{Binding Cores}" MaxWidth="760" HorizontalAlignment="Left"
+    <!-- Ядра и базы -->
+    <StackPanel DataContext="{Binding Cores}" local:Motion.FadeInOnShow="True"
                 Visibility="{Binding DataContext.SettingsPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=cores}">
-        <ItemsControl ItemsSource="{Binding Lines}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock Text="{Binding}" FontSize="15" Margin="0,0,0,4" />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-            <ui:Button Content="Проверить обновления" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding CheckCommand}" />
-            <ui:Button Content="Обновить" Icon="{ui:SymbolIcon ArrowDownload24}" Margin="8,0,0,0" Command="{Binding UpdateCommand}" Appearance="Primary" />
-            <ui:Button Content="Откатить" Icon="{ui:SymbolIcon ArrowUndo24}" Margin="8,0,0,0" Command="{Binding RollbackCommand}" />
-            <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="10,0,0,0"
-                             Visibility="{Binding Busy, Converter={StaticResource BoolToVisibility}}" />
-        </StackPanel>
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,10,0,0"
-                   Visibility="{Binding Message, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{x:Static local:StatusBrushes.Error}"
-                   Visibility="{Binding Error, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-        <!-- Базы geoip/geosite -->
-        <TextBlock Text="{Binding GeoText}" FontSize="15" Margin="0,22,0,6" />
-        <StackPanel Orientation="Horizontal">
-            <TextBlock Text="Источник" VerticalAlignment="Center" Width="90" />
-            <ComboBox MinWidth="240" AutomationProperties.Name="Источник баз geoip/geosite"
-                      ItemsSource="{Binding DataContext.GeoSources, RelativeSource={RelativeSource AncestorType=Window}}" DisplayMemberPath="Title" SelectedValuePath="Key"
-                      SelectedValue="{Binding DataContext.GeoSource, RelativeSource={RelativeSource AncestorType=Window}}" />
-            <ui:Button Content="Обновить базы" Icon="{ui:SymbolIcon ArrowDownload24}" Margin="8,0,0,0" Command="{Binding UpdateGeoCommand}" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-            <ui:ToggleSwitch Content="Обновлять сами раз в" IsChecked="{Binding DataContext.GeoAutoUpdate, RelativeSource={RelativeSource AncestorType=Window}}" VerticalAlignment="Center" />
-            <TextBox Text="{Binding DataContext.GeoUpdateDaysText, RelativeSource={RelativeSource AncestorType=Window}, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="10,0,6,0" />
-            <TextBlock Text="дней" VerticalAlignment="Center" />
-        </StackPanel>
-        <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                   Text="По базам работают правила geosite:/geoip: в маршрутах (например, «Россия напрямую»). «Россия (runetfreedom)» — те же базы плюс списки заблокированного в РФ (geosite:ru-blocked и др.), около 90 МБ. Скачиваются только с GitHub, SHA256 сверяется с опубликованным; перед заменой xray проверяет маршруты на новых базах. Если подписка советует, как часто обновлять, — берётся её совет." />
-        <TextBlock Style="{StaticResource Hint}" Margin="0,12,0,0"
-                   Text="Новые версии берутся только с официальных релизов на GitHub (XTLS/Xray-core, SagerNet/sing-box). Перед заменой служба сверяет SHA256 архива с GitHub, проверяет, что ядро запускается и принимает наши конфиги. Прежняя версия сохраняется — «Откатить» вернёт её. Работающее подключение не рвётся: новое ядро подействует со следующего." />
+
+        <!-- Карточка 1: Ядра xray и sing-box -->
+        <Border Style="{StaticResource SettingsCard}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Ядра (xray и sing-box)" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="Новые версии берутся только с официальных релизов GitHub (XTLS/Xray-core, SagerNet/sing-box) с проверкой SHA256 и тестом конфига."
+                           Style="{StaticResource Sub}" Margin="0,3,0,14" />
+
+                <ItemsControl ItemsSource="{Binding Lines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource DetachedRow}" Padding="14,10" Margin="0,0,0,6">
+                                <TextBlock Text="{Binding}" Style="{StaticResource MonoText}" FontSize="12.5" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center">
+                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding CheckCommand}" AutomationProperties.Name="Проверить обновления">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="ArrowSync24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Проверить" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Command="{Binding UpdateCommand}" AutomationProperties.Name="Обновить ядра">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Обновить" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Command="{Binding RollbackCommand}" AutomationProperties.Name="Откатить ядра">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="ArrowUndo24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Откатить" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="12,0,0,0" VerticalAlignment="Center"
+                                     Visibility="{Binding Busy, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding Message}" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}"
+                           TextWrapping="Wrap" Margin="0,10,0,0"
+                           Visibility="{Binding Message, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                <TextBlock Text="{Binding Error}" FontSize="12.5" Foreground="{x:Static local:StatusBrushes.Error}"
+                           TextWrapping="Wrap" Margin="0,8,0,0"
+                           Visibility="{Binding Error, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+
+                <TextBlock Style="{StaticResource Sub}" Margin="0,12,0,0"
+                           Text="Прежняя версия сохраняется — «Откатить» вернёт её. Работающее подключение не рвётся: новое ядро подействует со следующего." />
+            </StackPanel>
+        </Border>
+
+        <!-- Карточка 2: Базы geoip / geosite -->
+        <Border Style="{StaticResource SettingsCard}">
+            <StackPanel>
+                <TextBlock Text="Базы geoip и geosite" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="По базам работают правила geosite:/geoip: в маршрутах (например, «Россия напрямую»). Перед заменой проверяется SHA256 и валидация в xray."
+                           Style="{StaticResource Sub}" Margin="0,3,0,14" />
+
+                <Border Style="{StaticResource RecessedPanel}" Padding="14,10" Margin="0,0,0,14"
+                        Visibility="{Binding GeoText, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                    <TextBlock Text="{Binding GeoText}" Style="{StaticResource TabularMetric}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Источник баз -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                        <TextBlock Text="Источник баз" Style="{StaticResource Title}" />
+                        <TextBlock Text="«Россия (runetfreedom)» включает списки заблокированного в РФ (~90 МБ)." Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" MinWidth="200" VerticalAlignment="Center"
+                              AutomationProperties.Name="Источник баз geoip/geosite"
+                              ItemsSource="{Binding DataContext.GeoSources, RelativeSource={RelativeSource AncestorType=Window}}"
+                              DisplayMemberPath="Title" SelectedValuePath="Key"
+                              SelectedValue="{Binding DataContext.GeoSource, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                            Command="{Binding UpdateGeoCommand}" VerticalAlignment="Center" AutomationProperties.Name="Обновить базы">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Обновить" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,14" />
+
+                <!-- Автообновление -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Автообновление баз" Style="{StaticResource Title}" />
+                        <TextBlock Text="Если подписка советует, как часто обновлять базы — используется её интервал." Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:TextBox Text="{Binding DataContext.GeoUpdateDaysText, RelativeSource={RelativeSource AncestorType=Window}, UpdateSourceTrigger=PropertyChanged}"
+                                    Width="58" FontFamily="{StaticResource FontMono}" Typography.NumeralAlignment="Tabular"
+                                    VerticalAlignment="Center" AutomationProperties.Name="Интервал автообновления баз в днях" />
+                        <TextBlock Text="дн." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="6,0,14,0" />
+                        <ui:ToggleSwitch IsChecked="{Binding DataContext.GeoAutoUpdate, RelativeSource={RelativeSource AncestorType=Window}}"
+                                         VerticalAlignment="Center" AutomationProperties.Name="Автообновление баз" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

@@ -7,45 +7,141 @@
                  WindowStartupLocation="CenterOwner"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
-                 Background="{StaticResource Bg}"
-                 Foreground="{StaticResource Text1}"
+                 WindowCornerPreference="Round"
+                 Background="{StaticResource BgPaperBrush}"
+                 Foreground="{StaticResource TextPrimaryBrush}"
+                 FontFamily="{StaticResource FontUi}"
+                 FontSize="13"
+                 TextOptions.TextFormattingMode="Ideal"
+                 TextOptions.TextRenderingMode="ClearType"
                  ShowInTaskbar="False">
-    <Grid Margin="16,0,16,16">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="Запущенные программы" ShowMinimize="False" ShowMaximize="False" Margin="-16,0,-16,0" />
+        <ui:TitleBar Grid.Row="0" Title="Запущенные программы" ShowMinimize="False" ShowMaximize="False" />
 
-        <ui:TextBox x:Name="Search" Grid.Row="1" PlaceholderText="Поиск по имени или пути" Margin="0,8,0,8"
-                    TextChanged="Search_TextChanged" Icon="{ui:SymbolIcon Search24}" />
+        <Grid Grid.Row="1" Margin="20,4,20,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        <Grid Grid.Row="2">
-            <ListBox x:Name="List" SelectionMode="Extended" MouseDoubleClick="List_MouseDoubleClick">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Margin="2,4">
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding Path}" FontSize="12" TextTrimming="CharacterEllipsis"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock x:Name="Loading" Text="Собираю список программ…" HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <!-- Поисковая пилюля -->
+            <Border Grid.Row="0" Height="36" CornerRadius="18" Padding="12,0" Margin="0,0,0,12">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource SearchPill}">
+                        <Style.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Grid.Column="0" Symbol="Search24" FontSize="14" Foreground="{StaticResource TextMutedBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Поиск по имени или пути" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}"
+                                   VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBox x:Name="Search" Background="Transparent" BorderThickness="0" Padding="0"
+                                 Foreground="{StaticResource TextPrimaryBrush}" CaretBrush="{StaticResource TextPrimaryBrush}"
+                                 SelectionBrush="{StaticResource AccentPrimaryBrush}"
+                                 FontSize="12.5" VerticalContentAlignment="Center"
+                                 TextChanged="Search_TextChanged" AutomationProperties.Name="Поиск по имени или пути">
+                            <TextBox.Template>
+                                <ControlTemplate TargetType="TextBox">
+                                    <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                                  HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"
+                                                  VerticalAlignment="Center" />
+                                </ControlTemplate>
+                            </TextBox.Template>
+                        </TextBox>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Список запущенных приложений -->
+            <Border Grid.Row="1" Style="{StaticResource RecessedPanel}" Padding="6">
+                <Grid>
+                    <ListBox x:Name="List" SelectionMode="Extended" MouseDoubleClick="List_MouseDoubleClick"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Margin" Value="0,0,0,4" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="RowRoot" CornerRadius="10" Padding="12,8"
+                                                    Background="{StaticResource BgRowBrush}"
+                                                    BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="1">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="RowRoot" Property="Background" Value="{StaticResource BgHoverBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="RowRoot" Property="Background" Value="{StaticResource BgSelectedBrush}" />
+                                                    <Setter TargetName="RowRoot" Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Path}" FontFamily="{StaticResource FontMono}" FontSize="11.5"
+                                               Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock x:Name="Loading" Text="Собираю список программ…" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+                </Grid>
+            </Border>
+
+            <!-- Опция добавления папки -->
+            <CheckBox x:Name="AsFolder" Grid.Row="2" IsChecked="True" Margin="2,12,0,0"
+                      Foreground="{StaticResource TextPrimaryBrush}" VerticalContentAlignment="Center">
+                <TextBlock Text="Добавлять папку программы — правило не слетит после её обновления (Discord и т. п.)"
+                           TextWrapping="Wrap" />
+            </CheckBox>
+
+            <!-- Кнопки действий -->
+            <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="Отмена" Style="{StaticResource SecondaryButton}" Click="Cancel_Click" MinWidth="104" IsCancel="True" />
+                <Button Content="Добавить" Style="{StaticResource PrimaryButton}" Click="Add_Click" MinWidth="120" Margin="8,0,0,0" IsDefault="True" />
+            </StackPanel>
         </Grid>
-
-        <CheckBox x:Name="AsFolder" Grid.Row="3" IsChecked="True" Margin="0,10,0,0"
-                  Content="Добавлять папку программы — правило не слетит после её обновления (Discord и т. п.)" />
-
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <ui:Button Content="Добавить" Appearance="Primary" Click="Add_Click" MinWidth="110" />
-            <ui:Button Content="Отмена" Margin="8,0,0,0" Click="Cancel_Click" MinWidth="110" />
-        </StackPanel>
     </Grid>
 </ui:FluentWindow>

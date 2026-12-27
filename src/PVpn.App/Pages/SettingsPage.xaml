@@ -8,309 +8,934 @@
              xmlns:settings="clr-namespace:PVpn.App.Pages.Settings"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
-    <!-- ───────── Настройки ───────── -->
-    <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto"
-                  local:Motion.FadeInOnShow="True" Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=4}">
-        <Grid MaxWidth="960" Margin="32,20,32,24">
-            <!-- Список настроек -->
-            <StackPanel local:Motion.FadeInOnShow="True" Visibility="{Binding SettingsPage, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=none}">
-                <TextBlock Text="Настройки" Style="{StaticResource H1}" />
-                <TextBlock Text="Пункты со стрелкой открывают свою страницу" Style="{StaticResource Sub}" FontSize="14" />
+    <UserControl.Resources>
+        <!-- Локальные стили для карточек выбора темы и строк настроек -->
+        <Style x:Key="SettingsRowGrid" TargetType="Grid">
+            <Setter Property="MinHeight" Value="54" />
+        </Style>
+        <Style x:Key="PillTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource AccentPrimaryBrush}" />
+            <Setter Property="FontFamily" Value="{StaticResource FontUi}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"
+                                      VerticalAlignment="Center" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FocusSearchPill" TargetType="Border" BasedOn="{StaticResource SearchPill}">
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ThemeCardButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="local:Motion.PressScale" Value="0.97" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource KitFocusVisual}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="{StaticResource BgCardSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderGlassBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="7,7,7,9" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="CardRoot" CornerRadius="14" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CardRoot" Property="Background" Value="{StaticResource BgHoverBrush}" />
+                                <Setter TargetName="CardRoot" Property="BorderBrush" Value="{StaticResource BorderRuleBrush}" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="Active">
+                                <Setter TargetName="CardRoot" Property="Background" Value="{StaticResource BgSelectedBrush}" />
+                                <Setter TargetName="CardRoot" Property="BorderBrush" Value="{StaticResource AccentPrimaryBrush}" />
+                                <Setter TargetName="CardRoot" Property="BorderThickness" Value="2" />
+                                <Setter TargetName="CardRoot" Property="Padding" Value="6,6,6,8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
 
-                <TextBlock Text="Подключение (со следующего подключения)" Style="{StaticResource GroupTitle}" />
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="ShieldLock24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Text="Kill switch" Style="{StaticResource Title}" />
-                                <TextBlock Text="Режим TUN: пока VPN включён или переподключается, интернет мимо туннеля закрыт. Локальная сеть, Radmin и VirtualBox работают." Style="{StaticResource Sub}" />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding KillSwitch}" AutomationProperties.Name="Kill switch" VerticalAlignment="Center" />
-                        </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Button Style="{StaticResource RowButton}" Command="{Binding OpenSettingsCommand}" CommandParameter="dns" AutomationProperties.AutomationId="Open_dns" AutomationProperties.Name="DNS">
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="GlobeShield24" FontSize="18" /></ContentControl>
-                                <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                    <TextBlock Text="DNS" Style="{StaticResource Title}" />
-                                    <TextBlock Text="Режим TUN: DNS-over-HTTPS через туннель, проверка утечки" Style="{StaticResource Sub}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Dns.Selected}" Style="{StaticResource RowValue}" />
-                                    <ui:SymbolIcon Style="{StaticResource Chevron}" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                        <Border Style="{StaticResource Separator}" />
-                        <Button Style="{StaticResource RowButton}" Command="{Binding OpenSettingsCommand}" CommandParameter="bypass" AutomationProperties.AutomationId="Open_bypass" AutomationProperties.Name="Обход блокировок">
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="ShieldGlobe24" FontSize="18" /></ContentControl>
-                                <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                    <TextBlock Text="Обход блокировок" Style="{StaticResource Title}" />
-                                    <TextBlock Text="Отпечаток TLS, фрагментация, mux, шумы и смена портов Hysteria2" Style="{StaticResource Sub}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Bypass.Summary}" Style="{StaticResource RowValue}" />
-                                    <ui:SymbolIcon Style="{StaticResource Chevron}" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                        <Border Style="{StaticResource Separator}" />
-                        <Button Style="{StaticResource RowButton}" Command="{Binding OpenSettingsCommand}" CommandParameter="tun" AutomationProperties.AutomationId="Open_tun" AutomationProperties.Name="Тонкая настройка TUN">
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="Wrench24" FontSize="18" /></ContentControl>
-                                <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                    <TextBlock Text="Тонкая настройка TUN" Style="{StaticResource Title}" />
-                                    <TextBlock Text="Блокировка QUIC, MTU, сетевой стек" Style="{StaticResource Sub}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                    <TextBlock Text="{Binding MtuText, StringFormat=MTU {0}}" Style="{StaticResource RowValue}" />
-                                    <ui:SymbolIcon Style="{StaticResource Chevron}" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                    </StackPanel>
-                </Border>
+    <!-- ═════════ Настройки: 2-колоночный макет (Sidebar 220px + Right Pane *) ═════════ -->
+    <Grid local:Motion.FadeInOnShow="True"
+          Visibility="{Binding Page, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=4}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-                <TextBlock Text="Автоматика" Style="{StaticResource GroupTitle}" />
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="PlugConnected24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Text="Подключаться автоматически" Style="{StaticResource Title}" />
-                                <TextBlock Text="При запуске The Cup of Tea и в любой сети, кроме доверенных. Если вы сами включили или выключили VPN, в этой сети автоматика больше не вмешивается." Style="{StaticResource Sub}" />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding AutoConnect}" AutomationProperties.Name="Подключаться автоматически" VerticalAlignment="Center" />
-                        </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="ArrowSync24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Text="Восстанавливать подключение после перезагрузки" Style="{StaticResource Title}" />
-                                <TextBlock Text="Если VPN был включён, когда компьютер выключили или перезагрузили, The Cup of Tea подключится к тому же серверу после входа в Windows. Не срабатывает, если вы сами отключили VPN или вышли из программы." Style="{StaticResource Sub}" />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding ResumeAfterRestart}" AutomationProperties.Name="Восстанавливать подключение после перезагрузки" VerticalAlignment="Center" />
-                        </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Grid Style="{StaticResource Row}" IsEnabled="{Binding CanProtectBeforeLogin}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="ShieldLock24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Text="Защита до входа в Windows" Style="{StaticResource Title}" />
-                                <TextBlock Text="Только режим TUN. Служба поднимает VPN при загрузке, ещё до входа в Windows: всё, что стартует раньше вас, тоже идёт через VPN. Сервер хранится зашифрованным, его может прочитать только служба." Style="{StaticResource Sub}" />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding ProtectBeforeLogin}" AutomationProperties.Name="Защита до входа в Windows" VerticalAlignment="Center" />
-                        </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="PlugDisconnected24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Text="Отключать VPN в доверенных сетях" Style="{StaticResource Title}" />
-                                <TextBlock Text="Дом, работа — там, где VPN не нужен" Style="{StaticResource Sub}" />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding DisconnectOnTrusted}" AutomationProperties.Name="Отключать VPN в доверенных сетях" VerticalAlignment="Center" />
-                        </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Button Style="{StaticResource RowButton}" Command="{Binding OpenSettingsCommand}" CommandParameter="trusted" AutomationProperties.AutomationId="Open_trusted" AutomationProperties.Name="Доверенные сети">
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="HomeCheckmark24" FontSize="18" /></ContentControl>
-                                <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                    <TextBlock Text="Доверенные сети" Style="{StaticResource Title}" />
-                                    <TextBlock Text="{Binding CurrentNetworks, StringFormat=Сейчас: {0}}" Style="{StaticResource Sub}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                    <TextBlock Text="{Binding TrustedNetworks.Count}" Style="{StaticResource RowValue}" />
-                                    <ui:SymbolIcon Style="{StaticResource Chevron}" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                    </StackPanel>
-                </Border>
+        <!-- ── Левый сайдбар настроек (220px, 1px правая разделительная линия) ── -->
+        <Border Grid.Column="0" Background="{StaticResource BgPaperBrush}"
+                BorderBrush="{StaticResource BorderRuleBrush}" BorderThickness="0,0,1,0"
+                Padding="16,18,14,16">
+            <DockPanel>
+                <!-- Заголовок + компактная пилюля поиска -->
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,2,8">
+                    <TextBlock Text="Настройки" FontFamily="{StaticResource FontDisplay}" FontSize="20" FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimaryBrush}" Margin="4,0,0,12" />
 
-                <TextBlock Text="Серверы и обновления" Style="{StaticResource GroupTitle}" />
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <Button Style="{StaticResource RowButton}" Command="{Binding OpenSettingsCommand}" CommandParameter="subs" AutomationProperties.AutomationId="Open_subs" AutomationProperties.Name="Подписки">
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="CloudSync24" FontSize="18" /></ContentControl>
-                                <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                    <TextBlock Text="Подписки" Style="{StaticResource Title}" />
-                                    <TextBlock Text="Серверы из панели (Remnawave, 3x-ui, Marzban), трафик и срок" Style="{StaticResource Sub}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Subscriptions.Count}" Style="{StaticResource RowValue}" />
-                                    <ui:SymbolIcon Style="{StaticResource Chevron}" />
-                                </StackPanel>
+                    <Border Style="{StaticResource FocusSearchPill}" Height="34" CornerRadius="17" Padding="10,0,8,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:SymbolIcon Grid.Column="0" Symbol="Search24" FontSize="13.5" Foreground="{StaticResource TextMutedBrush}"
+                                           VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <Grid Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="SettingsSearchPlaceholder" Text="Поиск настроек" FontSize="12.5"
+                                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                <TextBox x:Name="SettingsSearchBox" Style="{StaticResource PillTextBox}"
+                                         TextChanged="SettingsSearchBox_TextChanged"
+                                         AutomationProperties.Name="Поиск настроек" />
                             </Grid>
-                        </Button>
-                        <Border Style="{StaticResource Separator}" />
-                        <Button Style="{StaticResource RowButton}" Command="{Binding OpenSettingsCommand}" CommandParameter="cores" AutomationProperties.AutomationId="Open_cores" AutomationProperties.Name="Ядра">
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="ArrowDownload24" FontSize="18" /></ContentControl>
-                                <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                    <TextBlock Text="Ядра" Style="{StaticResource Title}" />
-                                    <TextBlock Text="xray и sing-box: версии, обновление с GitHub и откат" Style="{StaticResource Sub}" />
-                                </StackPanel>
-                                <ui:SymbolIcon Grid.Column="2" Style="{StaticResource Chevron}" />
-                            </Grid>
-                        </Button>
-                    </StackPanel>
-                </Border>
-
-                <TextBlock Text="Приложение" Style="{StaticResource GroupTitle}" />
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="WindowArrowUp24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource Title}" />
-                                <TextBlock Text="Сразу в трей. Служба работает и без окна: это значок в трее и быстрый доступ." Style="{StaticResource Sub}" />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding StartWithWindows}" AutomationProperties.Name="Запускать вместе с Windows" VerticalAlignment="Center" />
+                            <Button x:Name="SettingsSearchClear" Grid.Column="2" Style="{StaticResource GhostIconButton}"
+                                    Width="20" Height="20" Visibility="Collapsed" Click="SettingsSearchClear_Click"
+                                    ToolTip="Очистить поиск" AutomationProperties.Name="Очистить поиск">
+                                <ui:SymbolIcon Symbol="Dismiss24" FontSize="11" />
+                            </Button>
                         </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="Alert24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Text="Уведомления" Style="{StaticResource Title}" />
-                                <TextBlock Text="Подключено, связь прервалась и восстановлена, ошибка — у часов, если окно The Cup of Tea не на переднем плане" Style="{StaticResource Sub}" />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding Notifications}" AutomationProperties.Name="Уведомления" VerticalAlignment="Center" />
-                        </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Grid Style="{StaticResource Row}" Margin="16,12">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}" VerticalAlignment="Top" Margin="0,2,0,0"><ui:SymbolIcon Symbol="Color24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="Цветовая палитра" Style="{StaticResource Title}" />
-                                <TextBlock Text="Акцент и оттенки тёмного интерфейса (зимой поверх ложится ледяная тема)." Style="{StaticResource Sub}" />
-                            </StackPanel>
-                            <ItemsControl Grid.Row="1" Grid.Column="1" Margin="14,10,0,0" ItemsSource="{Binding PaletteChoices}" Focusable="False">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type local:PaletteChoice}">
-                                        <Button Cursor="Hand" Margin="0,0,8,6" local:Motion.PressScale="0.96"
-                                                Command="{Binding DataContext.SelectPaletteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding Key}" AutomationProperties.Name="{Binding Title}">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="Chip" CornerRadius="10" Padding="10,6" Background="{StaticResource Surface2}"
-                                                            BorderBrush="{StaticResource Line}" BorderThickness="1">
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <Grid Width="18" Height="12" Margin="0,0,7,0" VerticalAlignment="Center">
-                                                                <Ellipse Width="11" Height="11" HorizontalAlignment="Left" Fill="{Binding AccentBrush}" />
-                                                                <Ellipse Width="11" Height="11" HorizontalAlignment="Right" Fill="{Binding Accent2Brush}"
-                                                                         Stroke="{StaticResource Surface2}" StrokeThickness="1.5" />
-                                                            </Grid>
-                                                            <TextBlock x:Name="TitleText" Text="{Binding Title}" FontSize="12.5" Foreground="{StaticResource Text2}" VerticalAlignment="Center" />
-                                                        </StackPanel>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="Chip" Property="Background" Value="{StaticResource Surface3}" />
-                                                            <Setter TargetName="TitleText" Property="Foreground" Value="{StaticResource Text1}" />
-                                                        </Trigger>
-                                                        <DataTrigger Value="True">
-                                                            <DataTrigger.Binding>
-                                                                <MultiBinding Converter="{x:Static local:EqualToBool.Instance}">
-                                                                    <Binding Path="Key" />
-                                                                    <Binding Path="DataContext.ActivePalette" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                                                                </MultiBinding>
-                                                            </DataTrigger.Binding>
-                                                            <Setter TargetName="Chip" Property="Background" Value="{StaticResource Surface3}" />
-                                                            <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Accent}" />
-                                                            <Setter TargetName="TitleText" Property="Foreground" Value="{StaticResource Text1}" />
-                                                            <Setter TargetName="TitleText" Property="FontWeight" Value="SemiBold" />
-                                                        </DataTrigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Button.Template>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="WeatherSnowflake24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Text="Зимнее оформление" Style="{StaticResource Title}" />
-                                <TextBlock Text="Холодные цвета и тихий снег на главной." Style="{StaticResource Sub}" />
-                            </StackPanel>
-                            <ComboBox Grid.Column="2" MinWidth="230" VerticalAlignment="Center" AutomationProperties.Name="Зимнее оформление"
-                                      ItemsSource="{Binding WinterChoices}" DisplayMemberPath="Title" SelectedValuePath="Key" SelectedValue="{Binding WinterMode}" />
-                        </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="Keyboard24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Text="Горячая клавиша" Style="{StaticResource Title}" />
-                                <TextBlock Text="Подключить или отключить VPN из любой программы. Пусто — выключено." Style="{StaticResource Sub}" />
-                                <TextBlock Text="{Binding HotkeyError}" Foreground="{x:Static local:StatusBrushes.Error}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Visibility="{Binding HotkeyError, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-                            </StackPanel>
-                            <ui:TextBox Grid.Column="2" Text="{Binding HotkeyText, UpdateSourceTrigger=PropertyChanged}" Width="170" VerticalAlignment="Center"
-                                        PlaceholderText="Ctrl+Alt+P" AutomationProperties.Name="Горячая клавиша" />
-                        </Grid>
-                        <Border Style="{StaticResource Separator}" />
-                        <Grid Style="{StaticResource Row}">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource IconBox}"><ui:SymbolIcon Symbol="ArrowSync24" FontSize="18" /></ContentControl>
-                            <StackPanel Grid.Column="1" Margin="14,10" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource Title}"><Run Text="Обновления · версия" /> <Run Text="{Binding AppVersion, Mode=OneWay}" /></TextBlock>
-                                <TextBlock Text="Проверяются при запуске и каждые 3 часа; о новой версии придёт уведомление — щелчок по нему ставит её. Установщик берётся только из релизов на GitHub, SHA256 сверяется с опубликованным." Style="{StaticResource Sub}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding UpdateText}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Visibility="{Binding UpdateText, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-                            </StackPanel>
-                            <ui:Button x:Name="UpdateButton" Grid.Column="2" Content="{Binding UpdateButtonText}" Command="{Binding UpdateAppCommand}" VerticalAlignment="Center"
-                                       AutomationProperties.Name="Обновление программы" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-
-            <!-- ── Страницы настроек: заголовок с кнопкой «назад» ── -->
-            <StackPanel local:Motion.FadeInOnShow="True" Visibility="{Binding SettingsPage, Converter={x:Static local:EmptyToCollapsed.Instance}}">
-                <StackPanel Orientation="Horizontal" Margin="-8,0,0,18">
-                    <ui:Button Icon="{ui:SymbolIcon ArrowLeft24}" Appearance="Transparent" Command="{Binding OpenSettingsCommand}" CommandParameter="{x:Null}"
-                               AutomationProperties.Name="Назад к настройкам" ToolTip="Назад к настройкам" VerticalAlignment="Center" />
-                    <TextBlock Style="{StaticResource H1}" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding SettingsPage, Converter={x:Static local:SettingsTitle.Instance}}" />
+                    </Border>
                 </StackPanel>
 
-                <!-- DNS -->
-                <settings:DnsSettings />
-                <!-- Обход блокировок -->
-                <settings:BypassSettings />
-                <!-- Тонкая настройка TUN -->
-                <settings:TunSettings />
-                <!-- Доверенные сети -->
-                <settings:TrustedNetworksSettings />
-                <!-- Подписки -->
-                <settings:SubscriptionsSettings />
-                <!-- Ядра -->
-                <settings:CoresSettings />
-            </StackPanel>
+                <!-- Навигация по разделам -->
+                <ScrollViewer Style="{StaticResource ThinScroll}" Padding="0,0,2,0">
+                    <StackPanel>
+                        <!-- ОБЩИЕ -->
+                        <TextBlock x:Name="CatGeneral" Text="ОБЩИЕ" Style="{StaticResource Eyebrow}" Margin="12,10,0,6" />
+                        <Button x:Name="NavGeneral" Command="{Binding OpenSettingsCommand}" CommandParameter="{x:Null}"
+                                Click="SidebarNav_Click" Margin="0,0,0,2" AutomationProperties.Name="Основные">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsSidebarItem}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SettingsPage}" Value="{x:Null}">
+                                            <Setter Property="Tag" Value="Active" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Settings24" FontSize="15.5" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Основные" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- ПОДКЛЮЧЕНИЕ -->
+                        <TextBlock x:Name="CatConnection" Text="ПОДКЛЮЧЕНИЕ" Style="{StaticResource Eyebrow}" Margin="12,14,0,6" />
+                        <Button x:Name="NavDns" Command="{Binding OpenSettingsCommand}" CommandParameter="dns"
+                                Click="SidebarNav_Click" Margin="0,0,0,2"
+                                AutomationProperties.AutomationId="Open_dns" AutomationProperties.Name="DNS">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsSidebarItem}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SettingsPage}" Value="dns">
+                                            <Setter Property="Tag" Value="Active" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="GlobeShield24" FontSize="15.5" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="DNS" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="NavBypass" Command="{Binding OpenSettingsCommand}" CommandParameter="bypass"
+                                Click="SidebarNav_Click" Margin="0,0,0,2"
+                                AutomationProperties.AutomationId="Open_bypass" AutomationProperties.Name="Обход блокировок">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsSidebarItem}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SettingsPage}" Value="bypass">
+                                            <Setter Property="Tag" Value="Active" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="ShieldGlobe24" FontSize="15.5" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Обход блокировок" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="NavTun" Command="{Binding OpenSettingsCommand}" CommandParameter="tun"
+                                Click="SidebarNav_Click" Margin="0,0,0,2"
+                                AutomationProperties.AutomationId="Open_tun" AutomationProperties.Name="Тонкая настройка TUN">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsSidebarItem}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SettingsPage}" Value="tun">
+                                            <Setter Property="Tag" Value="Active" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Wrench24" FontSize="15.5" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="TUN-режим" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="NavTrusted" Command="{Binding OpenSettingsCommand}" CommandParameter="trusted"
+                                Click="SidebarNav_Click" Margin="0,0,0,2"
+                                AutomationProperties.AutomationId="Open_trusted" AutomationProperties.Name="Доверенные сети">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsSidebarItem}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SettingsPage}" Value="trusted">
+                                            <Setter Property="Tag" Value="Active" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <DockPanel VerticalAlignment="Center">
+                                <Border DockPanel.Dock="Right" CornerRadius="8" Background="{StaticResource BgSurfaceElevatedBrush}"
+                                        Padding="6,1" VerticalAlignment="Center"
+                                        Visibility="{Binding TrustedNetworks.Count, Converter={x:Static local:CountToVisibility.Instance}}">
+                                    <TextBlock Text="{Binding TrustedNetworks.Count}" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Typography.NumeralAlignment="Tabular" />
+                                </Border>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="HomeCheckmark24" FontSize="15.5" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Доверенные сети" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+
+                        <!-- СЕРВЕРЫ И ЯДРА -->
+                        <TextBlock x:Name="CatServers" Text="СЕРВЕРЫ И ЯДРА" Style="{StaticResource Eyebrow}" Margin="12,14,0,6" />
+                        <Button x:Name="NavSubs" Command="{Binding OpenSettingsCommand}" CommandParameter="subs"
+                                Click="SidebarNav_Click" Margin="0,0,0,2"
+                                AutomationProperties.AutomationId="Open_subs" AutomationProperties.Name="Подписки">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsSidebarItem}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SettingsPage}" Value="subs">
+                                            <Setter Property="Tag" Value="Active" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <DockPanel VerticalAlignment="Center">
+                                <Border DockPanel.Dock="Right" CornerRadius="8" Background="{StaticResource BgSurfaceElevatedBrush}"
+                                        Padding="6,1" VerticalAlignment="Center"
+                                        Visibility="{Binding Subscriptions.Count, Converter={x:Static local:CountToVisibility.Instance}}">
+                                    <TextBlock Text="{Binding Subscriptions.Count}" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Typography.NumeralAlignment="Tabular" />
+                                </Border>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="CloudSync24" FontSize="15.5" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Подписки" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+
+                        <Button x:Name="NavCores" Command="{Binding OpenSettingsCommand}" CommandParameter="cores"
+                                Click="SidebarNav_Click" Margin="0,0,0,2"
+                                AutomationProperties.AutomationId="Open_cores" AutomationProperties.Name="Ядра">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SettingsSidebarItem}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SettingsPage}" Value="cores">
+                                            <Setter Property="Tag" Value="Active" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="15.5" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Ядра и базы" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Пустое состояние поиска в сайдбаре -->
+                        <TextBlock x:Name="SidebarNoMatch" Text="Ничего не найдено" FontSize="12" Foreground="{StaticResource TextMutedBrush}"
+                                   Margin="12,14,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ── Правая панель: липкий заголовок 54px + прокручиваемый контент ── -->
+        <Grid Grid.Column="1" Background="{StaticResource BgPaperBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="54" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Липкая шапка правой панели -->
+            <Border Grid.Row="0" BorderBrush="{StaticResource BorderRuleBrush}" BorderThickness="0,0,0,1" Padding="24,0">
+                <Grid VerticalAlignment="Center">
+                    <!-- Заголовок основных настроек -->
+                    <TextBlock Text="Основные настройки" Style="{StaticResource H2}" VerticalAlignment="Center"
+                               Visibility="{Binding SettingsPage, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=none}" />
+
+                    <!-- Заголовок подраздела с кнопкой «Назад» -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="{Binding SettingsPage, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                        <Button Style="{StaticResource GhostIconButton}" Margin="-6,0,8,0" Click="SidebarNav_Click"
+                                Command="{Binding OpenSettingsCommand}" CommandParameter="{x:Null}"
+                                AutomationProperties.Name="Назад к настройкам" ToolTip="Назад к основным настройкам">
+                            <ui:SymbolIcon Symbol="ArrowLeft24" FontSize="16" />
+                        </Button>
+                        <TextBlock Style="{StaticResource H2}" VerticalAlignment="Center"
+                                   Text="{Binding SettingsPage, Converter={x:Static local:SettingsTitle.Instance}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Прокручиваемое тело настроек -->
+            <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" Style="{StaticResource ThinScroll}" Padding="24,18,24,24">
+                <Grid MaxWidth="760" HorizontalAlignment="Stretch">
+                    <!-- ══ Основные настройки (SettingsPage == null) ══ -->
+                    <StackPanel x:Name="GeneralSettingsPanel" local:Motion.FadeInOnShow="True"
+                                Visibility="{Binding SettingsPage, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=none}">
+
+                        <!-- 1. Карточка «Оформление» (точные превью-карточки тем из Refs 10–11) -->
+                        <Border x:Name="CardAppearance" Style="{StaticResource SettingsCard}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Оформление" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="Монохромная тема интерфейса — тёмная, светлая или по системной настройке Windows."
+                                           Style="{StaticResource Sub}" Margin="0,3,0,16" />
+
+                                <!-- 3-колоночная сетка схематичных мини-окон (Тёмная / Светлая / Системная 45°) -->
+                                <UniformGrid Columns="3">
+                                    <!-- Тёмная -->
+                                    <Button Margin="0,0,10,0" Command="{Binding SetThemeModeCommand}" CommandParameter="dark"
+                                            AutomationProperties.Name="Тёмная тема">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ThemeCardButton}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ActiveThemeMode, Converter={x:Static local:StringEqualsToBool.Instance}, ConverterParameter=dark}" Value="True">
+                                                        <Setter Property="Tag" Value="Active" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="70" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <!-- Схематичное мини-окно Dark -->
+                                            <Border Grid.Row="0" CornerRadius="9" Background="#FF0A0A0B" BorderBrush="#1CFFFFFF" BorderThickness="1" Padding="6">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="12" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" CornerRadius="4" Background="#FF1C1C1E" />
+                                                    <Grid Grid.Column="1" Margin="6,0,0,0">
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="9" />
+                                                            <RowDefinition Height="*" />
+                                                        </Grid.RowDefinitions>
+                                                        <Border Grid.Row="0" CornerRadius="3" Background="#FF242426" Margin="0,0,22,0" />
+                                                        <UniformGrid Grid.Row="1" Columns="3" Margin="0,6,0,0">
+                                                            <Border CornerRadius="4" Background="#FF171719" BorderBrush="#14FFFFFF" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                            <Border CornerRadius="4" Background="#FF171719" BorderBrush="#14FFFFFF" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                            <Border CornerRadius="4" Background="#FF171719" BorderBrush="#14FFFFFF" BorderThickness="0.7" />
+                                                        </UniformGrid>
+                                                    </Grid>
+                                                </Grid>
+                                            </Border>
+                                            <!-- Подпись + круглая галочка активности -->
+                                            <DockPanel Grid.Row="1" Margin="4,8,2,0">
+                                                <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="9"
+                                                        Background="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center"
+                                                        Visibility="{Binding ActiveThemeMode, Converter={x:Static local:StringEqualsToVisibility.Instance}, ConverterParameter=dark}">
+                                                    <Path Data="M 4.5,9.2 L 7.6,12.2 L 13.5,6.0" Stroke="{StaticResource OnAccentBrush}"
+                                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                                </Border>
+                                                <TextBlock Text="Тёмная" FontSize="12.5" FontWeight="Medium"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Grid>
+                                    </Button>
+
+                                    <!-- Светлая -->
+                                    <Button Margin="5,0,5,0" Command="{Binding SetThemeModeCommand}" CommandParameter="light"
+                                            AutomationProperties.Name="Светлая тема">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ThemeCardButton}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ActiveThemeMode, Converter={x:Static local:StringEqualsToBool.Instance}, ConverterParameter=light}" Value="True">
+                                                        <Setter Property="Tag" Value="Active" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="70" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <!-- Схематичное мини-окно Light -->
+                                            <Border Grid.Row="0" CornerRadius="9" Background="#FFF6F6F7" BorderBrush="#1C171717" BorderThickness="1" Padding="6">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="12" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" CornerRadius="4" Background="#FFE2E2E6" />
+                                                    <Grid Grid.Column="1" Margin="6,0,0,0">
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="9" />
+                                                            <RowDefinition Height="*" />
+                                                        </Grid.RowDefinitions>
+                                                        <Border Grid.Row="0" CornerRadius="3" Background="#FFDADADF" Margin="0,0,22,0" />
+                                                        <UniformGrid Grid.Row="1" Columns="3" Margin="0,6,0,0">
+                                                            <Border CornerRadius="4" Background="#FFEAEAEF" BorderBrush="#12171717" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                            <Border CornerRadius="4" Background="#FFEAEAEF" BorderBrush="#12171717" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                            <Border CornerRadius="4" Background="#FFEAEAEF" BorderBrush="#12171717" BorderThickness="0.7" />
+                                                        </UniformGrid>
+                                                    </Grid>
+                                                </Grid>
+                                            </Border>
+                                            <!-- Подпись + круглая галочка активности -->
+                                            <DockPanel Grid.Row="1" Margin="4,8,2,0">
+                                                <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="9"
+                                                        Background="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center"
+                                                        Visibility="{Binding ActiveThemeMode, Converter={x:Static local:StringEqualsToVisibility.Instance}, ConverterParameter=light}">
+                                                    <Path Data="M 4.5,9.2 L 7.6,12.2 L 13.5,6.0" Stroke="{StaticResource OnAccentBrush}"
+                                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                                </Border>
+                                                <TextBlock Text="Светлая" FontSize="12.5" FontWeight="Medium"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Grid>
+                                    </Button>
+
+                                    <!-- Системная (диагональный 45° срез Dark / Light) -->
+                                    <Button Margin="10,0,0,0" Command="{Binding SetThemeModeCommand}" CommandParameter="system"
+                                            AutomationProperties.Name="Системная тема">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ThemeCardButton}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ActiveThemeMode, Converter={x:Static local:StringEqualsToBool.Instance}, ConverterParameter=system}" Value="True">
+                                                        <Setter Property="Tag" Value="Active" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="70" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <!-- Схематичное мини-окно System: Dark база + диагональная 45° маска Light -->
+                                            <Grid Grid.Row="0">
+                                                <Border CornerRadius="9" Background="#FF0A0A0B" BorderBrush="#1CFFFFFF" BorderThickness="1" Padding="6">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="12" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" CornerRadius="4" Background="#FF1C1C1E" />
+                                                        <Grid Grid.Column="1" Margin="6,0,0,0">
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="9" />
+                                                                <RowDefinition Height="*" />
+                                                            </Grid.RowDefinitions>
+                                                            <Border Grid.Row="0" CornerRadius="3" Background="#FF242426" Margin="0,0,22,0" />
+                                                            <UniformGrid Grid.Row="1" Columns="3" Margin="0,6,0,0">
+                                                                <Border CornerRadius="4" Background="#FF171719" BorderBrush="#14FFFFFF" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                                <Border CornerRadius="4" Background="#FF171719" BorderBrush="#14FFFFFF" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                                <Border CornerRadius="4" Background="#FF171719" BorderBrush="#14FFFFFF" BorderThickness="0.7" />
+                                                            </UniformGrid>
+                                                        </Grid>
+                                                    </Grid>
+                                                </Border>
+                                                <Border CornerRadius="9" Background="#FFF6F6F7" BorderBrush="#1C171717" BorderThickness="1" Padding="6">
+                                                    <Border.OpacityMask>
+                                                        <LinearGradientBrush StartPoint="0.30,0" EndPoint="0.70,1">
+                                                            <GradientStop Color="#00FFFFFF" Offset="0" />
+                                                            <GradientStop Color="#00FFFFFF" Offset="0.495" />
+                                                            <GradientStop Color="#FFFFFFFF" Offset="0.505" />
+                                                            <GradientStop Color="#FFFFFFFF" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Border.OpacityMask>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="12" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" CornerRadius="4" Background="#FFE2E2E6" />
+                                                        <Grid Grid.Column="1" Margin="6,0,0,0">
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="9" />
+                                                                <RowDefinition Height="*" />
+                                                            </Grid.RowDefinitions>
+                                                            <Border Grid.Row="0" CornerRadius="3" Background="#FFDADADF" Margin="0,0,22,0" />
+                                                            <UniformGrid Grid.Row="1" Columns="3" Margin="0,6,0,0">
+                                                                <Border CornerRadius="4" Background="#FFEAEAEF" BorderBrush="#12171717" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                                <Border CornerRadius="4" Background="#FFEAEAEF" BorderBrush="#12171717" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                                <Border CornerRadius="4" Background="#FFEAEAEF" BorderBrush="#12171717" BorderThickness="0.7" />
+                                                            </UniformGrid>
+                                                        </Grid>
+                                                    </Grid>
+                                                </Border>
+                                            </Grid>
+                                            <!-- Подпись + круглая галочка активности -->
+                                            <DockPanel Grid.Row="1" Margin="4,8,2,0">
+                                                <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="9"
+                                                        Background="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center"
+                                                        Visibility="{Binding ActiveThemeMode, Converter={x:Static local:StringEqualsToVisibility.Instance}, ConverterParameter=system}">
+                                                    <Path Data="M 4.5,9.2 L 7.6,12.2 L 13.5,6.0" Stroke="{StaticResource OnAccentBrush}"
+                                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                                </Border>
+                                                <TextBlock Text="Системная" FontSize="12.5" FontWeight="Medium"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Grid>
+                                    </Button>
+                                </UniformGrid>
+
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,18,0,14" />
+
+                                <!-- Навигация (Верхняя панель / Боковая панель — живое переключение без перезапуска) -->
+                                <TextBlock Text="Навигация" FontSize="14" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="Расположение вкладок в окне — меняется мгновенно без перезапуска."
+                                           Style="{StaticResource Sub}" Margin="0,2,0,12" />
+
+                                <UniformGrid Columns="2">
+                                    <!-- Верхняя панель (по умолчанию) -->
+                                    <Button Margin="0,0,6,0" Command="{Binding SetNavLayoutCommand}" CommandParameter="top"
+                                            AutomationProperties.Name="Верхняя панель навигации">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ThemeCardButton}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ActiveNavLayout, Converter={x:Static local:StringEqualsToBool.Instance}, ConverterParameter=top}" Value="True">
+                                                        <Setter Property="Tag" Value="Active" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="72" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <!-- Схематичное мини-окно Top Nav: горизонтальная пилюля сверху + широкий контент -->
+                                            <Border Grid.Row="0" CornerRadius="9" Background="{StaticResource BgPaperBrush}"
+                                                    BorderBrush="{StaticResource BorderRuleBrush}" BorderThickness="1" Padding="7">
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="14" />
+                                                        <RowDefinition Height="*" />
+                                                    </Grid.RowDefinitions>
+                                                    <!-- Верхняя шапка с логотипом, центральной пилюлей вкладок и капсулой кнопок -->
+                                                    <Grid Grid.Row="0" Margin="0,0,0,4">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Width="10" Height="6" CornerRadius="3" Background="{StaticResource BgSurfaceElevatedBrush}" VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                CornerRadius="4" Background="{StaticResource BgCardSubtleBrush}"
+                                                                BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="0.8" Padding="2,1.5">
+                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <Border Width="14" Height="5" CornerRadius="2.5" Background="{StaticResource AccentPrimaryBrush}" Margin="0,0,2,0" />
+                                                                <Border Width="12" Height="5" CornerRadius="2.5" Background="{StaticResource BgSurfaceElevatedBrush}" Margin="0,0,2,0" />
+                                                                <Border Width="12" Height="5" CornerRadius="2.5" Background="{StaticResource BgSurfaceElevatedBrush}" Margin="0,0,2,0" />
+                                                                <Border Width="10" Height="5" CornerRadius="2.5" Background="{StaticResource BgSurfaceElevatedBrush}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Grid.Column="2" Width="14" Height="6" CornerRadius="3" Background="{StaticResource BgSurfaceElevatedBrush}" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                    <!-- Широкая область контента на всю ширину окна -->
+                                                    <Grid Grid.Row="1">
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="1.3*" />
+                                                            <RowDefinition Height="*" />
+                                                        </Grid.RowDefinitions>
+                                                        <Border Grid.Row="0" CornerRadius="4" Background="{StaticResource BgSurfaceBrush}"
+                                                                BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="0.7" Margin="0,0,0,4" />
+                                                        <UniformGrid Grid.Row="1" Columns="3">
+                                                            <Border CornerRadius="4" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                            <Border CornerRadius="4" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                            <Border CornerRadius="4" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="0.7" />
+                                                        </UniformGrid>
+                                                    </Grid>
+                                                </Grid>
+                                            </Border>
+                                            <!-- Подпись + круглая галочка активности -->
+                                            <DockPanel Grid.Row="1" Margin="4,8,2,0">
+                                                <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="9"
+                                                        Background="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center"
+                                                        Visibility="{Binding ActiveNavLayout, Converter={x:Static local:StringEqualsToVisibility.Instance}, ConverterParameter=top}">
+                                                    <Path Data="M 4.5,9.2 L 7.6,12.2 L 13.5,6.0" Stroke="{StaticResource OnAccentBrush}"
+                                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                                </Border>
+                                                <TextBlock Text="Верхняя панель" FontSize="12.5" FontWeight="Medium"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Grid>
+                                    </Button>
+
+                                    <!-- Боковая панель -->
+                                    <Button Margin="6,0,0,0" Command="{Binding SetNavLayoutCommand}" CommandParameter="rail"
+                                            AutomationProperties.Name="Боковая панель навигации">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ThemeCardButton}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ActiveNavLayout, Converter={x:Static local:StringEqualsToBool.Instance}, ConverterParameter=rail}" Value="True">
+                                                        <Setter Property="Tag" Value="Active" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="72" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <!-- Схематичное мини-окно Rail Nav: левый вертикальный рельс + контент -->
+                                            <Border Grid.Row="0" CornerRadius="9" Background="{StaticResource BgPaperBrush}"
+                                                    BorderBrush="{StaticResource BorderRuleBrush}" BorderThickness="1" Padding="7">
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="10" />
+                                                        <RowDefinition Height="*" />
+                                                    </Grid.RowDefinitions>
+                                                    <!-- Верхняя шапка с поиском по центру -->
+                                                    <Grid Grid.Row="0" Margin="0,0,0,4">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Width="10" Height="5" CornerRadius="2.5" Background="{StaticResource BgSurfaceElevatedBrush}" VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1" Width="38" Height="5.5" CornerRadius="2.75" Background="{StaticResource BgSurfaceElevatedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        <Border Grid.Column="2" Width="12" Height="5" CornerRadius="2.5" Background="{StaticResource BgSurfaceElevatedBrush}" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                    <!-- Левый рельс иконок + правый контент -->
+                                                    <Grid Grid.Row="1">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="15" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" CornerRadius="4" Background="{StaticResource BgCardSubtleBrush}"
+                                                                BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="0.7" Padding="2.5,3">
+                                                            <DockPanel LastChildFill="False">
+                                                                <Border DockPanel.Dock="Top" Height="6" CornerRadius="2" Background="{StaticResource AccentPrimaryBrush}" Margin="0,0,0,2.5" />
+                                                                <Border DockPanel.Dock="Top" Height="5" CornerRadius="2" Background="{StaticResource BgSurfaceElevatedBrush}" Margin="0,0,0,2.5" />
+                                                                <Border DockPanel.Dock="Top" Height="5" CornerRadius="2" Background="{StaticResource BgSurfaceElevatedBrush}" />
+                                                                <Border DockPanel.Dock="Bottom" Height="5" CornerRadius="2" Background="{StaticResource BgSurfaceElevatedBrush}" />
+                                                            </DockPanel>
+                                                        </Border>
+                                                        <Grid Grid.Column="1" Margin="5,0,0,0">
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="1.3*" />
+                                                                <RowDefinition Height="*" />
+                                                            </Grid.RowDefinitions>
+                                                            <Border Grid.Row="0" CornerRadius="4" Background="{StaticResource BgSurfaceBrush}"
+                                                                    BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="0.7" Margin="0,0,0,4" />
+                                                            <UniformGrid Grid.Row="1" Columns="2">
+                                                                <Border CornerRadius="4" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="0.7" Margin="0,0,4,0" />
+                                                                <Border CornerRadius="4" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="0.7" />
+                                                            </UniformGrid>
+                                                        </Grid>
+                                                    </Grid>
+                                                </Grid>
+                                            </Border>
+                                            <!-- Подпись + круглая галочка активности -->
+                                            <DockPanel Grid.Row="1" Margin="4,8,2,0">
+                                                <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="9"
+                                                        Background="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center"
+                                                        Visibility="{Binding ActiveNavLayout, Converter={x:Static local:StringEqualsToVisibility.Instance}, ConverterParameter=rail}">
+                                                    <Path Data="M 4.5,9.2 L 7.6,12.2 L 13.5,6.0" Stroke="{StaticResource OnAccentBrush}"
+                                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                                </Border>
+                                                <TextBlock Text="Боковая панель" FontSize="12.5" FontWeight="Medium"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Grid>
+                                    </Button>
+                                </UniformGrid>
+
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,18,0,14" />
+
+                                <!-- Зимнее оформление -->
+                                <Grid Style="{StaticResource SettingsRowGrid}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="WeatherSnowflake24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Зимнее оформление" Style="{StaticResource Title}" />
+                                        <TextBlock Text="Холодные акценты и тихий снег на главной странице." Style="{StaticResource Sub}" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="2" MinWidth="188" VerticalAlignment="Center"
+                                              AutomationProperties.Name="Зимнее оформление"
+                                              ItemsSource="{Binding WinterChoices}" DisplayMemberPath="Title"
+                                              SelectedValuePath="Key" SelectedValue="{Binding WinterMode}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 2. Карточка «Подключение» -->
+                        <Border x:Name="CardConnection" Style="{StaticResource SettingsCard}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Подключение" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="Применяется со следующего подключения. DNS, обход и TUN находятся в меню слева."
+                                           Style="{StaticResource Sub}" Margin="0,3,0,12" />
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,0,0,12" />
+
+                                <Grid Style="{StaticResource SettingsRowGrid}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="ShieldLock24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,2,16,2" VerticalAlignment="Center">
+                                        <TextBlock Text="Kill switch" Style="{StaticResource Title}" />
+                                        <TextBlock Text="Режим TUN: пока VPN включён или переподключается, интернет мимо туннеля закрыт. Локальная сеть, Radmin и VirtualBox работают."
+                                                   Style="{StaticResource Sub}" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding KillSwitch}"
+                                                     AutomationProperties.Name="Kill switch" VerticalAlignment="Center" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 3. Карточка «Автоматизация» -->
+                        <Border x:Name="CardAutomation" Style="{StaticResource SettingsCard}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Автоматизация" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="Поведение при запуске системы, перезагрузке и смене сетей."
+                                           Style="{StaticResource Sub}" Margin="0,3,0,12" />
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,0,0,12" />
+
+                                <Grid Style="{StaticResource SettingsRowGrid}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="PlugConnected24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,2,16,2" VerticalAlignment="Center">
+                                        <TextBlock Text="Подключаться автоматически" Style="{StaticResource Title}" />
+                                        <TextBlock Text="При запуске The Cup of Tea и в любой сети, кроме доверенных. Если вы сами включили или выключили VPN, в этой сети автоматика больше не вмешивается."
+                                                   Style="{StaticResource Sub}" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding AutoConnect}"
+                                                     AutomationProperties.Name="Подключаться автоматически" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,12" />
+
+                                <Grid Style="{StaticResource SettingsRowGrid}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="ArrowSync24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,2,16,2" VerticalAlignment="Center">
+                                        <TextBlock Text="Восстанавливать подключение после перезагрузки" Style="{StaticResource Title}" />
+                                        <TextBlock Text="Если VPN был включён при выключении или перезагрузке ПК, программа подключится к тому же серверу после входа в Windows. Не срабатывает после ручного отключения или выхода."
+                                                   Style="{StaticResource Sub}" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding ResumeAfterRestart}"
+                                                     AutomationProperties.Name="Восстанавливать подключение после перезагрузки" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,12" />
+
+                                <Grid Style="{StaticResource SettingsRowGrid}" IsEnabled="{Binding CanProtectBeforeLogin}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="ShieldLock24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,2,16,2" VerticalAlignment="Center">
+                                        <TextBlock Text="Защита до входа в Windows" Style="{StaticResource Title}" />
+                                        <TextBlock Text="Только режим TUN. Служба поднимает VPN при загрузке ещё до входа в Windows. Сервер хранится зашифрованным — прочитать его может только служба."
+                                                   Style="{StaticResource Sub}" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding ProtectBeforeLogin}"
+                                                     AutomationProperties.Name="Защита до входа в Windows" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,12" />
+
+                                <Grid Style="{StaticResource SettingsRowGrid}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="PlugDisconnected24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,2,16,2" VerticalAlignment="Center">
+                                        <TextBlock Text="Отключать VPN в доверенных сетях" Style="{StaticResource Title}" />
+                                        <TextBlock Text="{Binding CurrentNetworks, StringFormat=Дом\, работа — там\, где VPN не нужен · сейчас: {0}}"
+                                                   Style="{StaticResource Sub}" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding DisconnectOnTrusted}"
+                                                     AutomationProperties.Name="Отключать VPN в доверенных сетях" VerticalAlignment="Center" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 4. Карточка «Приложение» -->
+                        <Border x:Name="CardApp" Style="{StaticResource SettingsCard}">
+                            <StackPanel>
+                                <TextBlock Text="Приложение" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="Автозапуск в трей, уведомления, глобальная горячая клавиша и обновления."
+                                           Style="{StaticResource Sub}" Margin="0,3,0,12" />
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,0,0,12" />
+
+                                <Grid Style="{StaticResource SettingsRowGrid}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="WindowArrowUp24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,2,16,2" VerticalAlignment="Center">
+                                        <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource Title}" />
+                                        <TextBlock Text="Сразу в трей. Служба работает и без окна: это значок в трее и быстрый доступ."
+                                                   Style="{StaticResource Sub}" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding StartWithWindows}"
+                                                     AutomationProperties.Name="Запускать вместе с Windows" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,12" />
+
+                                <Grid Style="{StaticResource SettingsRowGrid}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="Alert24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,2,16,2" VerticalAlignment="Center">
+                                        <TextBlock Text="Уведомления" Style="{StaticResource Title}" />
+                                        <TextBlock Text="Подключено, связь прервалась и восстановлена, ошибка — у часов, если окно не на переднем плане."
+                                                   Style="{StaticResource Sub}" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding Notifications}"
+                                                     AutomationProperties.Name="Уведомления" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,12" />
+
+                                <Grid Style="{StaticResource SettingsRowGrid}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="Keyboard24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,2,16,2" VerticalAlignment="Center">
+                                        <TextBlock Text="Горячая клавиша" Style="{StaticResource Title}" />
+                                        <TextBlock Text="Подключить или отключить VPN из любой программы. Пусто — выключено."
+                                                   Style="{StaticResource Sub}" />
+                                        <TextBlock Text="{Binding HotkeyError}" Foreground="{x:Static local:StatusBrushes.Error}"
+                                                   FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                   Visibility="{Binding HotkeyError, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                                    </StackPanel>
+                                    <ui:TextBox Grid.Column="2" Text="{Binding HotkeyText, UpdateSourceTrigger=PropertyChanged}"
+                                                Width="156" VerticalAlignment="Center" FontFamily="{StaticResource FontMono}"
+                                                PlaceholderText="Ctrl+Alt+P" AutomationProperties.Name="Горячая клавиша" />
+                                </Grid>
+
+                                <Border Style="{StaticResource HairlineDivider}" Margin="0,12" />
+
+                                <Grid Style="{StaticResource SettingsRowGrid}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Style="{StaticResource IconBox}">
+                                        <ui:SymbolIcon Symbol="ArrowSync24" FontSize="17" />
+                                    </ContentControl>
+                                    <StackPanel Grid.Column="1" Margin="14,2,16,2" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Обновления" Style="{StaticResource Title}" VerticalAlignment="Center" />
+                                            <Border Style="{StaticResource StatusPill}" Height="20" CornerRadius="10" Padding="8,0" Margin="8,0,0,0">
+                                                <TextBlock Text="{Binding AppVersion, Mode=OneWay, StringFormat=v{0}}" FontSize="11" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextSecondaryBrush}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="Проверяются при запуске и каждые 3 часа. Установщик берётся только из релизов на GitHub, SHA256 сверяется с опубликованным."
+                                                   Style="{StaticResource Sub}" />
+                                        <TextBlock Text="{Binding UpdateText}" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}"
+                                                   TextWrapping="Wrap" Margin="0,4,0,0"
+                                                   Visibility="{Binding UpdateText, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                                    </StackPanel>
+                                    <Button x:Name="UpdateButton" Grid.Column="2" Style="{StaticResource SecondaryButton}"
+                                            Content="{Binding UpdateButtonText}" Command="{Binding UpdateAppCommand}"
+                                            VerticalAlignment="Center" MinWidth="112"
+                                            AutomationProperties.Name="Обновление программы" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Пустое состояние поиска в правой панели -->
+                        <TextBlock x:Name="GeneralNoMatch" Text="В «Основных настройках» ничего не найдено. Попробуйте выбрать раздел в меню слева."
+                                   Style="{StaticResource Sub}" Margin="4,12,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+
+                    <!-- ══ Подразделы настроек (SettingsPage != null) ══ -->
+                    <StackPanel local:Motion.FadeInOnShow="True"
+                                Visibility="{Binding SettingsPage, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                        <settings:DnsSettings />
+                        <settings:BypassSettings />
+                        <settings:TunSettings />
+                        <settings:TrustedNetworksSettings />
+                        <settings:SubscriptionsSettings />
+                        <settings:CoresSettings />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
         </Grid>
-    </ScrollViewer>
+    </Grid>
 </UserControl>

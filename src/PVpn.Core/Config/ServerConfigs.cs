@@ -298,7 +298,10 @@ public static class ServerConfigs
 
         var outbounds = (JsonArray)config["outbounds"]!;
         foreach (var o in outbounds.OfType<JsonObject>())
+        {
+            FlattenLegacyOutboundSettings(o);
             Bind(o, options.BindInterface);
+        }
         if (options.ResolvedHosts is { Count: > 0 } resolved)
         {
             var dns = config["dns"] as JsonObject ?? new JsonObject();
@@ -422,8 +425,63 @@ public static class ServerConfigs
             main.Remove("proxySettings");
         }
         foreach (var o in result)
+        {
+            FlattenLegacyOutboundSettings(o);
             Bind(o, bindInterface);
+        }
         return result;
+    }
+
+    /// <summary>
+    /// В xray 26.12.22 удалили устаревшие вложенные settings.vnext и settings.servers, но панели подписок ещё
+    /// продолжают их отдавать. Переводим одиночные записи в плоский settings (принимается и xray 26.10+, и 26.12+).
+    /// </summary>
+    internal static void FlattenLegacyOutboundSettings(JsonObject outbound)
+    {
+        if (outbound["settings"] is not JsonObject settings || settings["address"] != null)
+            return;
+        var listKey = (string?)outbound["protocol"] switch
+        {
+            "vless" or "vmess" => "vnext",
+            "trojan" or "shadowsocks" or "socks" or "http" => "servers",
+            _ => null,
+        };
+        if (listKey == null || settings[listKey] is not JsonArray { Count: 1 } list || list[0] is not JsonObject server)
+            return;
+
+        JsonObject? user = null;
+        if (server["users"] is JsonArray users)
+        {
+            if (users.Count > 1)
+                return;
+            if (users.Count == 1)
+            {
+                if (users[0] is not JsonObject singleUser)
+                    return;
+                user = singleUser;
+            }
+        }
+
+        var flat = new JsonObject();
+        foreach (var (key, value) in settings)
+        {
+            if (key != listKey && value != null)
+                flat[key] = value.DeepClone();
+        }
+        foreach (var (key, value) in server)
+        {
+            if (key != "users" && value != null)
+                flat[key] = value.DeepClone();
+        }
+        if (user != null)
+        {
+            foreach (var (key, value) in user)
+            {
+                if (value != null && !flat.ContainsKey(key))
+                    flat[key] = value.DeepClone();
+            }
+        }
+        outbound["settings"] = flat;
     }
 
     /// <summary>

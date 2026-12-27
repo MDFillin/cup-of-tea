@@ -8,8 +8,9 @@ using Wpf.Ui.Controls;
 namespace PVpn.App;
 
 /// <summary>
-/// Окно: верхняя панель навигации, командная палитра (Ctrl+K), страницы (Pages\*), строка сообщений и экран
-/// обязательного обновления. Состояние — в MainViewModel, поэтому окно можно закрыть и создать заново (см. App).
+/// Окно: верхний заголовок с капсулой управления окном, левый вертикальный рельс навигации, командная палитра (Ctrl+K),
+/// страницы (Pages\*), строка статуса и экран обязательного обновления. Состояние — в MainViewModel, поэтому окно можно
+/// закрыть и создать заново при смене темы (см. App).
 /// </summary>
 public partial class MainWindow : FluentWindow
 {
@@ -26,6 +27,8 @@ public partial class MainWindow : FluentWindow
         this.vm = vm;
         DataContext = vm;
         InitializeComponent();
+        StateChanged += (_, _) => UpdateMaximizeGlyph();
+        UpdateMaximizeGlyph();
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -46,11 +49,26 @@ public partial class MainWindow : FluentWindow
         vm.SettingsPage = settingsPage;
     }
 
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void Maximize_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void UpdateMaximizeGlyph()
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        MaxGlyph.Visibility = maximized ? Visibility.Collapsed : Visibility.Visible;
+        RestoreGlyph.Visibility = maximized ? Visibility.Visible : Visibility.Collapsed;
+        MaximizeButton.ToolTip = maximized ? "Восстановить" : "Развернуть";
+    }
+
     private void DismissNotice_Click(object sender, RoutedEventArgs e) => vm.Notice = null;
 
     private void TopBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton != MouseButton.Left)
+        if (e.ChangedButton != MouseButton.Left || IsInsideInteractiveHeaderControl(e.OriginalSource as DependencyObject))
             return;
         if (e.ClickCount == 2 && ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)
         {
@@ -63,6 +81,22 @@ public partial class MainWindow : FluentWindow
             DragMove();
             e.Handled = true;
         }
+    }
+
+    private bool IsInsideInteractiveHeaderControl(DependencyObject? source)
+    {
+        for (var current = source; current != null; current = GetParent(current))
+        {
+            if (ReferenceEquals(current, TopNavPill) || ReferenceEquals(current, TitleBar)
+                || ReferenceEquals(current, Logo) || ReferenceEquals(current, SearchTriggerButton))
+                return true;
+        }
+        return false;
+
+        static DependencyObject? GetParent(DependencyObject obj) =>
+            obj is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(obj)
+                : LogicalTreeHelper.GetParent(obj);
     }
 
     private void CommandBackdrop_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

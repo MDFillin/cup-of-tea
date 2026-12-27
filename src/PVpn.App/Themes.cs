@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Media;
+using Microsoft.Win32;
 using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 
 namespace PVpn.App;
 
@@ -19,18 +21,29 @@ public sealed record PalettePreset(
     Color OnAccent);
 
 /// <summary>
-/// Оформление: обычная выбранная палитра или зимняя тема поверх неё. Цвета — в Palette.xaml + динамический
-/// словарь выбранной палитры (или WinterTheme.xaml зимой); стили (Theme.xaml) берут цвета через StaticResource
-/// при создании, поэтому Theme.xaml загружается заново, и оформление меняется для окон, созданных после <see cref="Apply"/>.
+/// Оформление Obsidian Monochrome Liquid Glass: строго Dark / Light / System (AppsUseLightTheme) + опциональный
+/// сезонный зимний режим. Стили (Theme.xaml) читают цвета через StaticResource при создании окна, поэтому при смене
+/// темы Theme.xaml загружается заново, а MainWindow переоткрывается.
 /// </summary>
 public static class Themes
 {
-    private const string Component = "pack://application:,,,/CupOfTea;component/";
-    private static readonly string[] Ours = ["Palette.xaml", "WinterTheme.xaml", "Theme.xaml"];
-    private static ResourceDictionary? dynamicPalette;
+    public const string DarkMode = "dark";
+    public const string LightMode = "light";
+    public const string SystemMode = "system";
 
+    private const string Component = "pack://application:,,,/CupOfTea;component/";
+    private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private static readonly string[] Ours = ["Palette.xaml", "LightPalette.xaml", "WinterTheme.xaml", "Theme.xaml"];
+    private static ResourceDictionary? dynamicOverlay;
+
+    /// <summary>Сохранено для обратной совместимости со старыми настройками и биндингами.</summary>
     public static IReadOnlyList<PalettePreset> Presets { get; } =
     [
+        new("mono", "Монохром",
+            Rgb(0xF5, 0xF5, 0xF5), Rgb(0xB3, 0xB3, 0xB3),
+            Rgb(0x06, 0x06, 0x06), Rgb(0x06, 0x06, 0x06), Rgb(0x17, 0x17, 0x17),
+            Rgb(0x19, 0x19, 0x19), Rgb(0x24, 0x24, 0x24), Rgb(0x24, 0x24, 0x24),
+            Rgb(0xA3, 0xA3, 0xA3), Rgb(0x06, 0x06, 0x06)),
         new("mint", "Мята",
             Rgb(0x34, 0xD3, 0x99), Rgb(0xA3, 0xE6, 0x35),
             Rgb(0x08, 0x0A, 0x09), Rgb(0x0C, 0x0F, 0x0D), Rgb(0x11, 0x15, 0x13),
@@ -56,71 +69,113 @@ public static class Themes
             Rgb(0x0C, 0x08, 0x09), Rgb(0x12, 0x0C, 0x0E), Rgb(0x18, 0x10, 0x13),
             Rgb(0x22, 0x16, 0x1B), Rgb(0x2E, 0x1E, 0x24), Rgb(0x2C, 0x1D, 0x22),
             Rgb(0xFD, 0xA4, 0xAF), Rgb(0x1A, 0x06, 0x0B)),
-        new("mono", "Графит",
-            Rgb(0xE4, 0xE4, 0xE7), Rgb(0xA1, 0xA1, 0xAA),
-            Rgb(0x09, 0x09, 0x0B), Rgb(0x0E, 0x0E, 0x11), Rgb(0x14, 0x14, 0x18),
-            Rgb(0x1C, 0x1C, 0x22), Rgb(0x27, 0x27, 0x2F), Rgb(0x24, 0x24, 0x2B),
-            Rgb(0x93, 0xC5, 0xFD), Rgb(0x09, 0x09, 0x0B)),
     ];
 
     /// <summary>Какое оформление сейчас загружено (null — ещё никакое не применялось).</summary>
     public static bool? Winter { get; private set; }
+    public static bool? IsLight { get; private set; }
+    public static string? ThemeMode { get; private set; }
     public static string? PaletteKey { get; private set; }
+
+    public static string NormalizeMode(string? mode) => mode?.Trim().ToLowerInvariant() switch
+    {
+        LightMode => LightMode,
+        SystemMode => SystemMode,
+        _ => DarkMode,
+    };
+
+    public static bool IsSystemLightTheme()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKey);
+            return key?.GetValue("AppsUseLightTheme") is int v && v != 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool ResolveIsLight(string? mode) => NormalizeMode(mode) switch
+    {
+        LightMode => true,
+        SystemMode => IsSystemLightTheme(),
+        _ => false,
+    };
 
     public static PalettePreset FindPreset(string? key) =>
         Presets.FirstOrDefault(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase)) ?? Presets[0];
 
-    public static void Apply(Application app, bool winter, string? paletteKey = null)
+    public static void Apply(Application app, bool winter, string? paletteKey = null) =>
+        Apply(app, DarkMode, winter, paletteKey);
+
+    public static void Apply(Application app, string? themeMode, bool winter, string? paletteKey = null)
     {
-        var preset = FindPreset(paletteKey);
-        if (Winter == winter && PaletteKey == preset.Key)
+        var normalizedMode = NormalizeMode(themeMode);
+        var isLight = ResolveIsLight(normalizedMode);
+        var resolvedPalette = FindPreset(paletteKey).Key;
+        if (IsLight == isLight && Winter == winter && ThemeMode == normalizedMode)
             return;
 
+        // 1. Сначала применяем базовую тему WPF-UI (без Mica/Acrylic и без системного цветного акцента).
+        ApplicationThemeManager.Apply(
+            isLight ? ApplicationTheme.Light : ApplicationTheme.Dark,
+            WindowBackdropType.None,
+            updateAccent: false);
+
+        // 2. Затем удаляем наши словари и вставляем их в конец, чтобы канонические токены и стили всегда побеждали.
         var dictionaries = app.Resources.MergedDictionaries;
-        var at = dictionaries.Count;
         for (var i = dictionaries.Count - 1; i >= 0; i--)
         {
-            var isDynamic = ReferenceEquals(dictionaries[i], dynamicPalette);
+            var isDynamic = ReferenceEquals(dictionaries[i], dynamicOverlay);
             var isOurFile = dictionaries[i].Source is { } s && Ours.Any(name => s.OriginalString.EndsWith(name, StringComparison.OrdinalIgnoreCase));
             if (isDynamic || isOurFile)
-            {
                 dictionaries.RemoveAt(i);
-                at = i;
+        }
+        dynamicOverlay = null;
+
+        var at = dictionaries.Count;
+        // Всегда начинаем с базового Palette.xaml (Dark), чтобы все ключи гарантированно существовали.
+        InsertFile(dictionaries, ref at, "Palette.xaml");
+        if (isLight)
+        {
+            InsertFile(dictionaries, ref at, "LightPalette.xaml");
+            if (winter)
+            {
+                dynamicOverlay = BuildLightWinterOverlay();
+                dictionaries.Insert(at++, dynamicOverlay);
             }
         }
-        dynamicPalette = null;
-
-        // Словарь сначала встаёт на место, потом загружается: так StaticResource в Theme.xaml находит цвета палитры.
-        InsertFile(dictionaries, ref at, "Palette.xaml");
-        if (winter)
+        else if (winter)
         {
             InsertFile(dictionaries, ref at, "WinterTheme.xaml");
         }
-        else
-        {
-            dynamicPalette = BuildPaletteDictionary(preset);
-            dictionaries.Insert(at++, dynamicPalette);
-        }
         InsertFile(dictionaries, ref at, "Theme.xaml");
 
-        var accent = (Color)app.FindResource("AccentColor");
-        StatusBrushes.Apply(accent);
-
-        if (winter)
+        // 3. Синхронизируем семантические кисти и строго монохромный акцент WPF-UI.
+        StatusBrushes.ApplyTheme(isLight);
+        if (isLight)
         {
-            ApplicationAccentColorManager.Apply(accent, Rgb(0x2A, 0x9F, 0xD0), accent, Rgb(0x9E, 0xE0, 0xFA));
+            ApplicationAccentColorManager.Apply(
+                Rgb(0x17, 0x17, 0x17),
+                Rgb(0x26, 0x26, 0x26),
+                Rgb(0x3B, 0x3B, 0x3B),
+                Rgb(0x52, 0x52, 0x52));
         }
         else
         {
             ApplicationAccentColorManager.Apply(
-                preset.Accent,
-                Blend(preset.Accent, Rgb(0x00, 0x00, 0x00), 0.15),
-                preset.Accent,
-                preset.Accent2);
+                Rgb(0xF5, 0xF5, 0xF5),
+                Rgb(0xDC, 0xDC, 0xDC),
+                Rgb(0xE5, 0xE5, 0xE5),
+                Rgb(0xB3, 0xB3, 0xB3));
         }
 
+        IsLight = isLight;
         Winter = winter;
-        PaletteKey = preset.Key;
+        ThemeMode = normalizedMode;
+        PaletteKey = resolvedPalette;
     }
 
     private static void InsertFile(IList<ResourceDictionary> dictionaries, ref int at, string fileName)
@@ -130,72 +185,43 @@ public static class Themes
         dictionary.Source = new Uri(Component + fileName);
     }
 
-    private static ResourceDictionary BuildPaletteDictionary(PalettePreset p)
+    /// <summary>Деликатный морозный оттенок для светлой темы зимой: сохраняет высокую контрастность и светлый фон.</summary>
+    private static ResourceDictionary BuildLightWinterOverlay()
     {
         var d = new ResourceDictionary();
-        d["AccentColor"] = p.Accent;
-        d["Bg"] = FreezeBrush(p.Bg);
-        d["Side"] = FreezeBrush(p.Side);
-        d["Surface"] = FreezeBrush(p.Surface);
-        d["Surface2"] = FreezeBrush(p.Surface2);
-        d["Surface3"] = FreezeBrush(p.Surface3);
-        d["Line"] = FreezeBrush(p.Line);
-        d["Accent"] = FreezeBrush(p.Accent);
-        d["AccentSoft"] = FreezeBrush(Color.FromArgb(0x20, p.Accent.R, p.Accent.G, p.Accent.B));
-        d["AccentBorder"] = FreezeBrush(Color.FromArgb(0x60, p.Accent.R, p.Accent.G, p.Accent.B));
-        d["HeroCardBg"] = FreezeGradientVertical(Blend(p.Surface2, p.Accent, 0.06), p.Surface);
-        d["Up"] = FreezeBrush(p.Up);
-        d["OnAccent"] = FreezeBrush(p.OnAccent);
-        d["AccentGradient"] = FreezeGradient(p.Accent, p.Accent2);
-        d["RingOn1"] = FreezeBrush(Color.FromArgb(0x33, p.Accent.R, p.Accent.G, p.Accent.B));
-        d["RingOn2"] = FreezeBrush(Color.FromArgb(0x77, p.Accent2.R, p.Accent2.G, p.Accent2.B));
-        d["HeroOff"] = FreezeGradient(p.Surface3, p.Surface);
-        d["HeroOn"] = FreezeGradient(p.Accent2, p.Accent, Blend(p.Accent, Rgb(0x00, 0x00, 0x00), 0.28));
+        d["BgPaperBrush"] = FreezeBrush(Rgb(0xF1, 0xF5, 0xF9));
+        d["Bg"] = FreezeBrush(Rgb(0xF1, 0xF5, 0xF9));
+        d["Side"] = FreezeBrush(Rgb(0xF1, 0xF5, 0xF9));
+        d["BgRecessedBrush"] = FreezeBrush(Rgb(0xE8, 0xEE, 0xF5));
+        d["BgSurfaceElevatedBrush"] = FreezeBrush(Rgb(0xE8, 0xEE, 0xF5));
+        d["Surface3"] = FreezeBrush(Rgb(0xE8, 0xEE, 0xF5));
+        d["BorderGlassBrush"] = FreezeBrush(Color.FromArgb(0x16, 0x14, 0x23, 0x34));
+        d["Line"] = FreezeBrush(Color.FromArgb(0x16, 0x14, 0x23, 0x34));
+
+        var glow = new RadialGradientBrush
+        {
+            Center = new Point(0.5, 0.42),
+            GradientOrigin = new Point(0.5, 0.42),
+            RadiusX = 0.62,
+            RadiusY = 0.62,
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(0x14, 0x0E, 0xA5, 0xE9), 0),
+                new GradientStop(Color.FromArgb(0x06, 0x0E, 0xA5, 0xE9), 0.52),
+                new GradientStop(Color.FromArgb(0x00, 0x0E, 0xA5, 0xE9), 1),
+            },
+        };
+        glow.Freeze();
+        d["HeroGlowOff"] = glow;
         return d;
     }
 
     private static Color Rgb(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
-
-    private static Color Blend(Color a, Color b, double t) => Color.FromRgb(
-        (byte)Math.Clamp(a.R + (b.R - a.R) * t, 0, 255),
-        (byte)Math.Clamp(a.G + (b.G - a.G) * t, 0, 255),
-        (byte)Math.Clamp(a.B + (b.B - a.B) * t, 0, 255));
 
     private static SolidColorBrush FreezeBrush(Color c)
     {
         var b = new SolidColorBrush(c);
         b.Freeze();
         return b;
-    }
-
-    private static LinearGradientBrush FreezeGradient(Color c1, Color c2)
-    {
-        var g = new LinearGradientBrush(c1, c2, new Point(0, 0), new Point(1, 1));
-        g.Freeze();
-        return g;
-    }
-
-    private static LinearGradientBrush FreezeGradientVertical(Color c1, Color c2)
-    {
-        var g = new LinearGradientBrush(c1, c2, new Point(0, 0), new Point(0, 1));
-        g.Freeze();
-        return g;
-    }
-
-    private static LinearGradientBrush FreezeGradient(Color c1, Color c2, Color c3)
-    {
-        var g = new LinearGradientBrush
-        {
-            StartPoint = new Point(0, 0),
-            EndPoint = new Point(1, 1),
-            GradientStops =
-            {
-                new GradientStop(c1, 0),
-                new GradientStop(c2, 0.55),
-                new GradientStop(c3, 1),
-            },
-        };
-        g.Freeze();
-        return g;
     }
 }

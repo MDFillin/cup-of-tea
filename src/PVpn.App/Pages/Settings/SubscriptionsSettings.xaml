@@ -8,53 +8,138 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
     <!-- Подписки -->
-    <StackPanel MaxWidth="760" HorizontalAlignment="Left"
+    <StackPanel local:Motion.FadeInOnShow="True"
                 Visibility="{Binding SettingsPage, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=subs}">
-        <DockPanel>
-            <ui:Button DockPanel.Dock="Right" Content="Добавить" Icon="{ui:SymbolIcon Add24}" Appearance="Primary" Margin="8,0,0,0" Command="{Binding AddSubscriptionCommand}" />
-            <ui:TextBox x:Name="SubscriptionBox" Text="{Binding SubscriptionUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Ссылка подписки https://… или зашифрованный ключ" />
-        </DockPanel>
-        <ui:ToggleSwitch Content="Пинг серверов при запуске и после обновления подписки" IsChecked="{Binding AutoPing}" Margin="0,14,0,0" />
-        <ui:ToggleSwitch Content="Сообщать панели идентификатор устройства (HWID)" IsChecked="{Binding SendHwid}" Margin="0,10,0,0" />
-        <TextBlock Style="{StaticResource Hint}" Margin="48,2,0,0"
-                   Text="По нему панели вроде Remnawave считают лимит устройств; без него такая подписка может не обновиться. Это хэш, а не серийный номер ПК." />
-        <ItemsControl ItemsSource="{Binding Subscriptions}" Margin="0,12,0,0">
+
+        <!-- Карточка 1: Добавление подписки и настройки -->
+        <Border Style="{StaticResource SettingsCard}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Добавить подписку" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="Ссылку даёт панель сервера (Remnawave, 3x-ui, Marzban). Серверы обновляются сами раз в 12 часов или по расписанию панели."
+                           Style="{StaticResource Sub}" Margin="0,3,0,14" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox x:Name="SubscriptionBox" Grid.Column="0"
+                                Text="{Binding SubscriptionUrl, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="Ссылка подписки https://… или зашифрованный ключ"
+                                AutomationProperties.Name="Ссылка подписки" />
+                    <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                            Command="{Binding AddSubscriptionCommand}" AutomationProperties.Name="Добавить подписку">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Add24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Добавить" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,16,0,14" />
+
+                <!-- Автопинг -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Пинг серверов при запуске и обновлении подписки" Style="{StaticResource Title}" />
+                        <TextBlock Text="Сразу показывает задержку узлов после загрузки списка." Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoPing}" VerticalAlignment="Center"
+                                     AutomationProperties.Name="Пинг серверов при запуске и после обновления подписки" />
+                </Grid>
+
+                <Border Style="{StaticResource HairlineDivider}" Margin="0,14" />
+
+                <!-- HWID -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Сообщать панели идентификатор устройства (HWID)" Style="{StaticResource Title}" />
+                        <TextBlock Text="По нему панели вроде Remnawave считают лимит устройств; без него подписка может не обновиться. Это хэш, а не серийный номер ПК."
+                                   Style="{StaticResource Sub}" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding SendHwid}" VerticalAlignment="Center"
+                                     AutomationProperties.Name="Сообщать панели идентификатор устройства HWID" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Список подписок -->
+        <ItemsControl ItemsSource="{Binding Subscriptions}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,8">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <ui:Button Icon="{ui:SymbolIcon ArrowSync24}" ToolTip="Обновить сейчас" AutomationProperties.Name="Обновить подписку"
-                                           Command="{Binding DataContext.UpdateSubscriptionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
-                                <ui:Button Icon="{ui:SymbolIcon Delete24}" Margin="6,0,0,0" ToolTip="Удалить подписку и её серверы" AutomationProperties.Name="Удалить подписку"
-                                           Command="{Binding DataContext.RemoveSubscriptionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock local:FlagText.Text="{Binding Name}" Style="{StaticResource Title}" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Description}" Style="{StaticResource Sub}"
-                                           Visibility="{Binding Description, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-                                <TextBlock Text="{Binding Details}" Style="{StaticResource Sub}" />
-                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding HasLinks, Converter={StaticResource BoolToVisibility}}">
-                                    <ui:Button Content="Поддержка" Icon="{ui:SymbolIcon ChatHelp24}" Padding="10,4" Margin="0,0,6,0"
-                                               Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding SupportUrl}"
-                                               Visibility="{Binding SupportUrl, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-                                    <ui:Button Content="Сайт" Icon="{ui:SymbolIcon Globe24}" Padding="10,4"
-                                               Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding WebPageUrl}"
-                                               Visibility="{Binding WebPageUrl, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                    <Border Style="{StaticResource SettingsCard}" Padding="18,14" Margin="0,0,0,10">
+                        <StackPanel>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
+                                    <Button Style="{StaticResource GhostIconButton}" ToolTip="Обновить сейчас" AutomationProperties.Name="Обновить подписку"
+                                            Command="{Binding DataContext.UpdateSubscriptionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}">
+                                        <ui:SymbolIcon Symbol="ArrowSync24" FontSize="15.5" />
+                                    </Button>
+                                    <Button Style="{StaticResource GhostIconButton}" Margin="4,0,0,0" ToolTip="Удалить подписку и её серверы" AutomationProperties.Name="Удалить подписку"
+                                            Command="{Binding DataContext.RemoveSubscriptionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}">
+                                        <ui:SymbolIcon Symbol="Delete24" FontSize="15.5" />
+                                    </Button>
                                 </StackPanel>
-                                <TextBlock Text="{Binding Notes}" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                           Visibility="{Binding Notes, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-                                <ProgressBar Value="{Binding UsedPercent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,6,12,0"
-                                             Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}" />
-                                <TextBlock Text="{Binding Error}" FontSize="13" TextWrapping="Wrap" Foreground="{x:Static local:StatusBrushes.Error}"
-                                           Visibility="{Binding Error, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+
+                                <StackPanel>
+                                    <TextBlock local:FlagText.Text="{Binding Name}" Style="{StaticResource Title}" FontSize="14.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource Sub}"
+                                               Visibility="{Binding Description, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                                    <TextBlock Text="{Binding Details}" Style="{StaticResource Sub}" Typography.NumeralAlignment="Tabular" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <TextBlock Text="{Binding Notes}" Style="{StaticResource Sub}" Typography.NumeralAlignment="Tabular"
+                                       TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Visibility="{Binding Notes, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+
+                            <!-- Полоса трафика -->
+                            <ProgressBar Value="{Binding UsedPercent, Mode=OneWay}" Maximum="100" Height="5" Margin="0,10,0,0"
+                                         Foreground="{StaticResource AccentPrimaryBrush}" Background="{StaticResource BgRecessedBrush}" BorderThickness="0"
+                                         Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}" />
+
+                            <!-- Кнопки поддержки / сайта панели -->
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Visibility="{Binding HasLinks, Converter={StaticResource BoolToVisibility}}">
+                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="12,0" Margin="0,0,8,0"
+                                        Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding SupportUrl}"
+                                        Visibility="{Binding SupportUrl, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="ChatHelp24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="Поддержка" FontSize="12" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="12,0"
+                                        Command="{Binding DataContext.OpenLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding WebPageUrl}"
+                                        Visibility="{Binding WebPageUrl, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="Globe24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="Сайт" FontSize="12" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
-                        </DockPanel>
+
+                            <TextBlock Text="{Binding Error}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Foreground="{x:Static local:StatusBrushes.Error}"
+                                       Visibility="{Binding Error, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
+                        </StackPanel>
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock Style="{StaticResource Hint}"
-                   Text="Ссылку даёт панель сервера (Remnawave, 3x-ui, Marzban). Серверы обновляются сами раз в 12 часов или как скажет панель; трафик и срок — из её ответа. Ссылки VLESS и Hysteria2; если панель отдаёт полные конфиги — любые серверы xray (trojan, gRPC и др.) с её маршрутами и автовыбором." />
+
+        <TextBlock Style="{StaticResource Sub}" Margin="4,4,4,0"
+                   Text="Поддерживаются ссылки VLESS и Hysteria2; если панель отдаёт полные конфиги — любые серверы xray (trojan, gRPC и др.) с её маршрутами и автовыбором." />
     </StackPanel>
 </UserControl>

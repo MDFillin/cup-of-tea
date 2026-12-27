@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using PVpn.Core.SystemProxy;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
@@ -13,7 +14,7 @@ namespace PVpn.App;
 
 // CupOfTea.exe                            — окно и значок в трее
 // CupOfTea.exe --tray                     — сразу в трей (автозапуск)
-// CupOfTea.exe --snapshot <png> [--tab N] [--sub dns|bypass|tun|trusted|subs|cores] [--width N] [--height N]
+// CupOfTea.exe --snapshot <png> [--tab N] [--sub dns|bypass|tun|trusted|subs|cores] [--theme dark|light|system] [--nav top|rail] [--summer|--winter] [--width N] [--height N]
 //                                           — (разработка) отрисовать окно в PNG и выйти
 public partial class App : Application
 {
@@ -33,6 +34,7 @@ public partial class App : Application
     private bool themeReopenPending;
     private bool snapshotMode;
     private bool recoveredFromRenderCrash;
+    private bool systemThemeHooked;
 
     static App()
     {
@@ -57,16 +59,19 @@ public partial class App : Application
             Shutdown();
             return;
         }
-        // Только тёмная тема; акцент — свой (зелёный, зимой ледяной), а не цвет Windows.
-        ApplicationThemeManager.Apply(ApplicationTheme.Dark);
 
         vm = new MainViewModel { SnapshotMode = snapshot != null };
-        // Снимок окна в нужном оформлении: --winter / --summer, --palette <key>.
+        // Снимок окна в нужном оформлении: --theme dark|light|system, --nav top|rail, --winter / --summer, --palette <key>.
+        if (snapshot != null && ArgValue(e.Args, "--theme") is { } snapTheme)
+            vm.ThemeModeOverride = snapTheme;
+        if (snapshot != null && ArgValue(e.Args, "--nav") is { } snapNav)
+            vm.NavLayoutOverride = snapNav;
         if (snapshot != null && (e.Args.Contains("--winter") || e.Args.Contains("--summer")))
             vm.SeasonOverride = e.Args.Contains("--winter");
         if (snapshot != null && ArgValue(e.Args, "--palette") is { } snapPalette)
             vm.PaletteOverride = snapPalette;
         await vm.InitializeAsync();
+        vm.LoadThemeSettings();
         if (snapshot != null && e.Args.Contains("--home-servers"))
             vm.HomeServersOpen = true;
         // Оформление — до первого окна: стили читают цвета один раз, при создании.
@@ -78,6 +83,9 @@ public partial class App : Application
             await SnapshotAsync(EnsureWindow(), snapshot, ArgValue(e.Args, "--tab"), ArgValue(e.Args, "--sub"), ArgValue(e.Args, "--width"), ArgValue(e.Args, "--height"));
             return;
         }
+
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        systemThemeHooked = true;
 
         tray = new TrayIcon(vm, ShowMainWindow, () => _ = ExitAsync());
         // Пока пользователь смотрит на окно, всплывающие уведомления не нужны: всё видно и так.
@@ -108,6 +116,13 @@ public partial class App : Application
         _ = vm.CheckUpdateOnStartAsync();
         if (link != null)
             await vm.HandleLinkAsync(link, fromOutside: true);
+    }
+
+    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category != UserPreferenceCategory.General || exiting || vm == null)
+            return;
+        Dispatcher.BeginInvoke(() => vm?.NotifySystemThemeChanged(), DispatcherPriority.Background);
     }
 
     private void ApplyHotkey()
@@ -229,11 +244,11 @@ public partial class App : Application
     {
         if (vm == null)
             return;
-        Themes.Apply(this, vm.WantsWinter, vm.ActivePalette);
+        Themes.Apply(this, vm.ActiveThemeMode, vm.WantsWinter, vm.ActivePalette);
         vm.IsWinter = Themes.Winter == true;
     }
 
-    /// <summary>Оформление или палитру сменили в настройках: откладываем переоткрытие за пределы обработчика клика/списка.</summary>
+    /// <summary>Тему или зимний режим сменили: откладываем переоткрытие за пределы обработчика клика/списка.</summary>
     private void ReopenWithTheme()
     {
         if (vm == null || exiting || themeReopenPending)
@@ -245,7 +260,10 @@ public partial class App : Application
     private void ApplyReopenWithTheme()
     {
         themeReopenPending = false;
-        if (vm == null || exiting || (Themes.Winter == vm.WantsWinter && Themes.PaletteKey == vm.ActivePalette))
+        if (vm == null || exiting)
+            return;
+        var wantsLight = Themes.ResolveIsLight(vm.ActiveThemeMode);
+        if (Themes.IsLight == wantsLight && Themes.Winter == vm.WantsWinter && Themes.ThemeMode == vm.ActiveThemeMode)
             return;
         if (window is not { } old)
         {
@@ -306,6 +324,11 @@ public partial class App : Application
         if (exiting)
             return;
         exiting = true;
+        if (systemThemeHooked)
+        {
+            systemThemeHooked = false;
+            Try(() => SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged);
+        }
         releaseTimer?.Stop();
         nagTimer?.Stop();
         // Каждый шаг — отдельно: ошибка в одном (вызов из меню трея уходит в «_ =», исключение никто не увидит)
@@ -424,6 +447,11 @@ public partial class App : Application
         }
         exiting = true;
         var wasVisible = window is { IsVisible: true };
+        if (systemThemeHooked)
+        {
+            systemThemeHooked = false;
+            try { SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged; } catch { }
+        }
         releaseTimer?.Stop();
         nagTimer?.Stop();
         if (WinInetProxy.HasPendingRestore)

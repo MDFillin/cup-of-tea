@@ -135,3 +135,49 @@ public sealed class SettingsTitle : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>Обратный BooleanToVisibility: true → Collapsed, false → Visible.</summary>
+public sealed class InverseBoolToVisibility : IValueConverter
+{
+    public static readonly InverseBoolToVisibility Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is true ? Visibility.Collapsed : Visibility.Visible;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Сравнение строки с параметром без учёта регистра → bool (например, выбор темы Dark/Light/System).</summary>
+public sealed class StringEqualsToBool : IValueConverter
+{
+    public static readonly StringEqualsToBool Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Сравнение строки с параметром без учёта регистра → Visibility (например, галочка активной карточки темы).</summary>
+public sealed class StringEqualsToVisibility : IValueConverter
+{
+    public static readonly StringEqualsToVisibility Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.OrdinalIgnoreCase)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Число &gt; 0 → Visible, иначе Collapsed (счётчики в бейджах и вкладках).</summary>
+public sealed class CountToVisibility : IValueConverter
+{
+    public static readonly CountToVisibility Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is int n && n > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

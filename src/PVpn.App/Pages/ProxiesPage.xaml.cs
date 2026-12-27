@@ -29,4 +29,19 @@ public partial class ProxiesPage : UserControl
         lastClickItem = item;
         lastClickAt = now;
     }
+
+    private void ClearProxySearch_Click(object sender, RoutedEventArgs e)
+    {
+        Vm.ProxyFilter = "";
+        ProxySearchBox.Focus();
+    }
+
+    private void ProxySearchBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && !string.IsNullOrEmpty(Vm.ProxyFilter))
+        {
+            Vm.ProxyFilter = "";
+            e.Handled = true;
+        }
+    }
 }

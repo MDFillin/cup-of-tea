@@ -8,31 +8,92 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
     <!-- Доверенные сети -->
-    <StackPanel MaxWidth="760" HorizontalAlignment="Left"
+    <StackPanel local:Motion.FadeInOnShow="True"
                 Visibility="{Binding SettingsPage, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=trusted}">
-        <TextBlock Style="{StaticResource Sub}" FontSize="14" Margin="0,0,0,14"
-                   Text="В доверенной сети The Cup of Tea не подключается сам, а если включено «Отключать VPN в доверенных сетях» — отключается." />
-        <DockPanel>
-            <ui:Button DockPanel.Dock="Right" Content="Доверять этой сети" Icon="{ui:SymbolIcon ShieldCheckmark24}" Margin="8,0,0,0"
-                       Command="{Binding TrustCurrentNetworkCommand}" />
-            <ui:Button DockPanel.Dock="Right" Content="Добавить" Icon="{ui:SymbolIcon Add24}" Margin="8,0,0,0" Command="{Binding AddTrustedNetworkCommand}" />
-            <ui:TextBox Text="{Binding TrustedNetworkText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Имя сети (как в «Параметрах» Windows)" />
-        </DockPanel>
-        <ItemsControl ItemsSource="{Binding TrustedNetworks}" Margin="0,10,0,0">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Border Style="{StaticResource Card}" Padding="14,6" Margin="0,0,0,6">
-                        <DockPanel>
-                            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" ToolTip="Убрать из доверенных" AutomationProperties.Name="Убрать из доверенных"
-                                       Command="{Binding DataContext.RemoveTrustedNetworkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                       CommandParameter="{Binding}" />
-                            <ui:SymbolIcon Symbol="HomeCheckmark24" FontSize="18" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                            <TextBlock Text="{Binding}" VerticalAlignment="Center" FontSize="15" />
-                        </DockPanel>
+
+        <!-- Карточка 1: Добавление сети -->
+        <Border Style="{StaticResource SettingsCard}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Добавить доверенную сеть" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="В доверенной сети The Cup of Tea не подключается сам, а если включено «Отключать VPN в доверенных сетях» — отключается."
+                           Style="{StaticResource Sub}" Margin="0,3,0,14" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0" Text="{Binding TrustedNetworkText, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="Имя сети (как в «Параметрах» Windows)"
+                                AutomationProperties.Name="Имя доверенной сети" />
+                    <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                            Command="{Binding AddTrustedNetworkCommand}" AutomationProperties.Name="Добавить">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Add24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Добавить" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                            Command="{Binding TrustCurrentNetworkCommand}" AutomationProperties.Name="Доверять этой сети">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Доверять этой" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- Текущая сеть -->
+                <Border Style="{StaticResource RecessedPanel}" Margin="0,12,0,0" Padding="12,9">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="HomeCheckmark24" FontSize="15" Foreground="{StaticResource TextMutedBrush}"
+                                       Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource Sub}" Margin="0" VerticalAlignment="Center"
+                                   Text="{Binding CurrentNetworks, StringFormat=Сейчас подключено: {0}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Карточка 2: Список сохранённых сетей -->
+        <Border Style="{StaticResource SettingsCard}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,12">
+                    <Border DockPanel.Dock="Right" Style="{StaticResource StatusPill}" Height="22" CornerRadius="11" Padding="9,0">
+                        <TextBlock Text="{Binding TrustedNetworks.Count}" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                     </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock Style="{StaticResource Hint}" Text="{Binding CurrentNetworks, StringFormat=Сейчас подключено: {0}. У Wi-Fi имя сети то же\, что в списке Wi-Fi; у кабеля — «Сеть»\, «Сеть 2».}" />
+                    <TextBlock Text="ДОВЕРЕННЫЕ СЕТИ" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <ItemsControl ItemsSource="{Binding TrustedNetworks}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource DetachedRow}" Padding="12,8" Margin="0,0,0,6">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Width="28" Height="28"
+                                            ToolTip="Убрать из доверенных" AutomationProperties.Name="Убрать из доверенных"
+                                            Command="{Binding DataContext.RemoveTrustedNetworkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}">
+                                        <ui:SymbolIcon Symbol="Dismiss24" FontSize="13.5" />
+                                    </Button>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource BgSurfaceElevatedBrush}"
+                                                BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="1" Margin="0,0,12,0">
+                                            <ui:SymbolIcon Symbol="HomeCheckmark24" FontSize="15" Foreground="{StaticResource TextPrimaryBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Title}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Style="{StaticResource Sub}" Margin="2,6,0,0"
+                           Text="У Wi-Fi имя сети то же, что в списке Wi-Fi; у кабеля — «Сеть», «Сеть 2»." />
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

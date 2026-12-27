@@ -12,20 +12,26 @@ public partial class HomePage : UserControl
     {
         InitializeComponent();
         // Пасхалка: снег из середины главной (MainViewModel.Celebrate).
-        DataContextChanged += (_, _) =>
-        {
-            if (subscribed != null)
-                subscribed.Celebrate -= OnCelebrate;
-            subscribed = DataContext as MainViewModel;
-            if (subscribed != null)
-                subscribed.Celebrate += OnCelebrate;
-        };
-        Unloaded += (_, _) =>
-        {
-            if (subscribed != null)
-                subscribed.Celebrate -= OnCelebrate;
-            subscribed = null;
-        };
+        Loaded += (_, _) => Subscribe(DataContext as MainViewModel);
+        DataContextChanged += (_, _) => Subscribe(DataContext as MainViewModel);
+        Unloaded += (_, _) => Unsubscribe();
+    }
+
+    private void Subscribe(MainViewModel? vm)
+    {
+        if (ReferenceEquals(subscribed, vm))
+            return;
+        Unsubscribe();
+        subscribed = vm;
+        if (subscribed != null)
+            subscribed.Celebrate += OnCelebrate;
+    }
+
+    private void Unsubscribe()
+    {
+        if (subscribed != null)
+            subscribed.Celebrate -= OnCelebrate;
+        subscribed = null;
     }
 
     private void OnCelebrate()

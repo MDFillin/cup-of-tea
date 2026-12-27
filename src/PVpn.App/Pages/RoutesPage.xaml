@@ -7,218 +7,447 @@
              xmlns:local="clr-namespace:PVpn.App"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:MainViewModel}">
+    <UserControl.Resources>
+        <!-- Чистый многострочный моноширинный редактор без лишних рамок WPF-UI -->
+        <Style x:Key="RecessedMonoEditor" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource AccentPrimaryBrush}" />
+            <Setter Property="SelectionOpacity" Value="0.24" />
+            <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="Transparent" BorderThickness="0" SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                          Padding="{TemplateBinding Padding}"
+                                          HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
+                                          VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Лёгкая строка внутри утопленных списков программ и сайтов -->
+        <Style x:Key="CompactListItem" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Root" CornerRadius="10" Padding="8,6" Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource BgHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <!-- ───────── Маршруты (раздельное туннелирование и исключения) ───────── -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  local:Motion.FadeInOnShow="True" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=3}">
-    <Grid MaxWidth="1240" Margin="32,20,32,24" DataContext="{Binding Split}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <StackPanel>
-            <TextBlock Text="Маршруты" Style="{StaticResource H1}" />
-            <TextBlock Text="Какие программы и сайты идут через VPN, а какие напрямую. Изменения можно применить без переподключения." Style="{StaticResource Sub}" FontSize="14" />
-            <Border Style="{StaticResource Card}" Padding="20,12" Margin="0,16,0,0">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Маршруты из подписки" FontFamily="{StaticResource Display}" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
-                                   Text="Для серверов, которые панель отдаёт полным конфигом: их маршруты (например, российские сайты напрямую), DNS и автовыбор. Ваши правила ниже — главнее. Выключено — действует профиль маршрутизации ниже (или всё через сервер). Со следующего подключения." />
-                    </StackPanel>
-                    <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="Маршруты из подписки"
-                                     IsChecked="{Binding DataContext.UseServerRouting, RelativeSource={RelativeSource AncestorType=Window}}" />
-                </Grid>
-            </Border>
-            <Border Style="{StaticResource Card}" Padding="20,12" Margin="0,12,0,0">
-                <StackPanel>
-                    <DockPanel>
-                        <ui:Button DockPanel.Dock="Right" Content="Из буфера" Icon="{ui:SymbolIcon ClipboardPaste24}" Margin="8,0,0,0" VerticalAlignment="Center"
-                                   ToolTip="Профиль маршрутизации из буфера обмена: JSON, base64 или ссылка …://routing/onadd/…"
-                                   Command="{Binding DataContext.ImportRoutingCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                        <ComboBox DockPanel.Dock="Right" MinWidth="300" VerticalAlignment="Center" AutomationProperties.Name="Профиль маршрутизации"
-                                  ItemsSource="{Binding DataContext.RoutingChoices, RelativeSource={RelativeSource AncestorType=Window}}" DisplayMemberPath="Title" SelectedValuePath="Key"
-                                  SelectedValue="{Binding DataContext.RoutingChoice, RelativeSource={RelativeSource AncestorType=Window}}" />
-                        <TextBlock Text="Профиль маршрутизации" FontFamily="{StaticResource Display}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" Text="{Binding DataContext.RoutingSummary, RelativeSource={RelativeSource AncestorType=Window}}" />
-                </StackPanel>
-            </Border>
-        </StackPanel>
+    <ScrollViewer Style="{StaticResource ThinScroll}" local:Motion.FadeInOnShow="True"
+                  Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:ShowWhen.Instance}, ConverterParameter=3}">
+        <Grid MaxWidth="1240" Margin="24,18,24,24" DataContext="{Binding Split}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="20,16" Margin="0,16,0,0">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Раздельное туннелирование" FontFamily="{StaticResource Display}" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="Когда выключено, весь трафик идёт через VPN" Style="{StaticResource Sub}" />
-                    </StackPanel>
-                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}" AutomationProperties.Name="Раздельное туннелирование" VerticalAlignment="Center" />
-                </Grid>
-                <Border Style="{StaticResource SegmentBox}" Background="{StaticResource Bg}" Margin="0,14,0,0">
-                    <UniformGrid Columns="2">
-                        <RadioButton Style="{StaticResource Segment}" Content="Всё через VPN, кроме выбранного" IsChecked="{Binding IsExcludeMode}" />
-                        <RadioButton Style="{StaticResource Segment}" Content="Через VPN только выбранное" IsChecked="{Binding IsOnlyMode}" />
-                    </UniformGrid>
-                </Border>
-                <TextBlock Text="⚠ Список пуст — пока ничего не выбрано, весь трафик идёт напрямую, без VPN." Margin="0,8,0,0"
-                           Foreground="{x:Static local:StatusBrushes.Busy}"
-                           Visibility="{Binding AllDirectWarning, Converter={StaticResource BoolToVisibility}}" />
+            <!-- Заголовок страницы -->
+            <StackPanel Grid.Row="0">
+                <TextBlock Text="Маршруты" Style="{StaticResource H1}" />
+                <TextBlock Text="Какие программы и сайты идут через VPN, а какие напрямую. Изменения можно применить без переподключения."
+                           Style="{StaticResource Sub}" />
             </StackPanel>
-        </Border>
 
-        <Grid Grid.Row="2" Margin="0,16,0,0" MinHeight="240" MaxHeight="360">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="3*" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="2*" />
-            </Grid.ColumnDefinitions>
+            <!-- Карточка 1: Маршруты из подписки и профиль маршрутизации -->
+            <Border Grid.Row="1" Style="{StaticResource SettingsCard}" Padding="20,16" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="ПОДПИСКА И ПРОФИЛЬ" Style="{StaticResource Eyebrow}" Margin="0,0,0,12" />
 
-            <!-- Программы -->
-            <Border Style="{StaticResource Card}" Padding="16,14">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" FontSize="16" FontWeight="SemiBold">
-                        <Run Text="Программы" /><Run Text="  " /><Run Text="{Binding ListTitle, Mode=OneWay}" FontWeight="Normal" FontSize="14" Foreground="{StaticResource Text2}" />
-                    </TextBlock>
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,12,0,8">
-                        <ui:Button Content="Программа…" Icon="{ui:SymbolIcon Apps24}" Margin="0,0,8,0" Command="{Binding AddExeCommand}" />
-                        <ui:Button Content="Папка…" Icon="{ui:SymbolIcon Folder24}" Margin="0,0,8,0" Command="{Binding AddFolderCommand}"
-                                   ToolTip="Все программы внутри папки, в том числе после обновления (Discord меняет имя файла)" />
-                        <ui:Button Content="Из запущенных…" Icon="{ui:SymbolIcon AppsList24}" Command="{Binding AddRunningCommand}" />
-                    </WrapPanel>
-                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}"
-                               Text="Папка — под правило попадают все программы внутри, даже после обновления. В режиме «Только прокси» правила для программ не действуют, только для сайтов." />
-                    <ListBox ItemsSource="{Binding Apps}" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             Background="Transparent" BorderThickness="0">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate DataType="{x:Type local:SplitAppItem}">
-                                <Grid Margin="0,2">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <ContentControl Style="{StaticResource IconBox}">
-                                        <ui:SymbolIcon FontSize="18" Foreground="{StaticResource Text2}">
-                                            <ui:SymbolIcon.Style>
-                                                <Style TargetType="ui:SymbolIcon">
-                                                    <Setter Property="Symbol" Value="Apps24" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsFolder}" Value="True">
-                                                            <Setter Property="Symbol" Value="Folder24" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </ui:SymbolIcon.Style>
-                                        </ui:SymbolIcon>
-                                    </ContentControl>
-                                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" ToolTip="{Binding App.Path}">
-                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Title}" />
-                                        <TextBlock Text="{Binding Details}" Style="{StaticResource Sub}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                    <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="6"
-                                               ToolTip="Убрать из списка" AutomationProperties.Name="Убрать из списка"
-                                               Command="{Binding DataContext.RemoveAppCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                               CommandParameter="{Binding}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </Border>
-
-            <!-- Сайты -->
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16,14">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" FontSize="16" FontWeight="SemiBold">
-                        <Run Text="Сайты" /><Run Text="  " /><Run Text="{Binding ListTitle, Mode=OneWay}" FontWeight="Normal" FontSize="14" Foreground="{StaticResource Text2}" />
-                    </TextBlock>
-                    <Grid DockPanel.Dock="Top" Margin="0,12,0,8">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <ui:TextBox x:Name="DomainBox" PlaceholderText="например, gosuslugi.ru"
-                                    Text="{Binding NewDomain, UpdateSourceTrigger=PropertyChanged}" KeyDown="DomainBox_KeyDown" />
-                        <ui:Button Grid.Column="1" Icon="{ui:SymbolIcon Add24}" Appearance="Primary" Margin="8,0,0,0" Command="{Binding AddDomainCommand}" ToolTip="Добавить сайт"
-                                   AutomationProperties.Name="Добавить сайт" />
+                        <StackPanel>
+                            <TextBlock Text="Маршруты из подписки" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
+                                       Text="Для серверов, которые панель отдаёт полным конфигом: их маршруты (например, российские сайты напрямую), DNS и автовыбор. Ваши правила ниже — главнее. Выключено — действует профиль маршрутизации ниже (или всё через сервер). Со следующего подключения." />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0"
+                                         AutomationProperties.Name="Маршруты из подписки"
+                                         IsChecked="{Binding DataContext.UseServerRouting, RelativeSource={RelativeSource AncestorType=Window}}" />
                     </Grid>
-                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Text="Правило действует и на все поддомены. «ru» — все сайты в зоне .ru." />
-                    <ListBox ItemsSource="{Binding Domains}" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,2">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <ui:SymbolIcon Symbol="Globe24" FontSize="18" Foreground="{StaticResource Text2}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="{Binding}" FontSize="15" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                    <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="6"
-                                               ToolTip="Убрать из списка" AutomationProperties.Name="Убрать из списка"
-                                               Command="{Binding DataContext.RemoveDomainCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                               CommandParameter="{Binding}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
+
+                    <Border Style="{StaticResource HairlineDivider}" Margin="0,14" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="Профиль маршрутизации" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Style="{StaticResource Sub}" Margin="0,3,0,0"
+                                       Text="{Binding DataContext.RoutingSummary, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" Width="236" Height="34" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                                  AutomationProperties.Name="Профиль маршрутизации"
+                                  ItemsSource="{Binding DataContext.RoutingChoices, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  DisplayMemberPath="Title" SelectedValuePath="Key"
+                                  SelectedValue="{Binding DataContext.RoutingChoice, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Height="34" Padding="12,0" Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                ToolTip="Профиль маршрутизации из буфера обмена: JSON, base64 или ссылка …://routing/onadd/…"
+                                Command="{Binding DataContext.ImportRoutingCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="ClipboardPaste24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Из буфера" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Карточка 2: Раздельное туннелирование -->
+            <Border Grid.Row="2" Style="{StaticResource SettingsCard}" Padding="20,16" Margin="0,14,0,0">
+                <StackPanel>
+                    <TextBlock Text="РАЗДЕЛЬНОЕ ТУННЕЛИРОВАНИЕ" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Раздельное туннелирование" Style="{StaticResource H2}" FontSize="16" />
+                            <TextBlock Text="Когда выключено, весь трафик идёт через VPN" Style="{StaticResource Sub}" />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}"
+                                         AutomationProperties.Name="Раздельное туннелирование" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- Сегментированный переключатель режима (СТРОГО без GroupName!) -->
+                    <Border Style="{StaticResource SegmentBox}" Margin="0,14,0,0">
+                        <UniformGrid Columns="2">
+                            <RadioButton Style="{StaticResource Segment}" Content="Всё через VPN, кроме выбранного" IsChecked="{Binding IsExcludeMode}" />
+                            <RadioButton Style="{StaticResource Segment}" Content="Через VPN только выбранное" IsChecked="{Binding IsOnlyMode}" />
+                        </UniformGrid>
+                    </Border>
+
+                    <!-- Предупреждение о пустом списке в режиме «Только выбранное» -->
+                    <Border CornerRadius="12" Padding="12,9" Margin="0,10,0,0"
+                            Background="{StaticResource StatusWarningSoftBrush}"
+                            BorderBrush="{StaticResource StatusWarningBrush}" BorderThickness="1"
+                            Visibility="{Binding AllDirectWarning, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="6" Height="6" Fill="{StaticResource StatusWarningBrush}" VerticalAlignment="Center" Margin="0,0,9,0" />
+                            <TextBlock Text="Список пуст — пока ничего не выбрано, весь трафик идёт напрямую, без VPN."
+                                       FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource StatusWarningBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Плашка live-применения, когда правила поменяли при активном VPN -->
+                    <Border CornerRadius="12" Padding="14,10" Margin="0,12,0,0"
+                            Background="{StaticResource BgSurfaceElevatedBrush}"
+                            BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1"
+                            Visibility="{Binding DataContext.SplitPending, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="32" Padding="14,0" Margin="12,0,0,0"
+                                    Content="Применить сейчас"
+                                    Command="{Binding DataContext.ApplySplitCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="6" Height="6" Fill="{StaticResource StatusWarningBrush}" VerticalAlignment="Center" Margin="0,0,9,0" />
+                                <TextBlock Text="Правила изменились. Применить к текущему подключению?"
+                                           FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- 2-колоночный блок (3* Программы | 2* Сайты) -->
+            <Grid Grid.Row="3" Margin="0,14,0,0" MinHeight="250" MaxHeight="360">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Программы -->
+                <Border Grid.Column="0" Style="{StaticResource SettingsCard}" Padding="18,16">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}">
+                            <Run Text="Программы" /><Run Text="  " /><Run Text="{Binding ListTitle, Mode=OneWay}" FontWeight="Normal" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" />
+                        </TextBlock>
+
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,10">
+                            <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,4"
+                                    Command="{Binding AddExeCommand}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Apps24" FontSize="13.5" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Программа…" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,4"
+                                    Command="{Binding AddFolderCommand}"
+                                    ToolTip="Все программы внутри папки, в том числе после обновления (Discord меняет имя файла)">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Folder24" FontSize="13.5" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Папка…" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,0,4"
+                                    Command="{Binding AddRunningCommand}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="AppsList24" FontSize="13.5" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Из запущенных…" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+
+                        <TextBlock DockPanel.Dock="Bottom" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
+                                   TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Папка — под правило попадают все программы внутри, даже после обновления. В режиме «Только прокси» правила для программ не действуют, только для сайтов." />
+
+                        <Border Style="{StaticResource RecessedPanel}" Padding="6">
+                            <Grid>
+                                <ListBox ItemsSource="{Binding Apps}" ItemContainerStyle="{StaticResource CompactListItem}"
+                                         HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         Background="Transparent" BorderThickness="0">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type local:SplitAppItem}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="32" Height="32" CornerRadius="8" VerticalAlignment="Center"
+                                                        Background="{StaticResource BgSurfaceElevatedBrush}"
+                                                        BorderBrush="{StaticResource BorderGlassBrush}" BorderThickness="1">
+                                                    <ui:SymbolIcon FontSize="15" Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <ui:SymbolIcon.Style>
+                                                            <Style TargetType="ui:SymbolIcon">
+                                                                <Setter Property="Symbol" Value="Apps24" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsFolder}" Value="True">
+                                                                        <Setter Property="Symbol" Value="Folder24" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </ui:SymbolIcon.Style>
+                                                    </ui:SymbolIcon>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center" ToolTip="{Binding App.Path}">
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Title}" FontSize="13" />
+                                                    <TextBlock Text="{Binding Details}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
+                                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Style="{StaticResource GhostIconButton}" Width="28" Height="28"
+                                                        ToolTip="Убрать из списка" AutomationProperties.Name="Убрать из списка"
+                                                        Command="{Binding DataContext.RemoveAppCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                        CommandParameter="{Binding}">
+                                                    <ui:SymbolIcon Symbol="Dismiss20" FontSize="13" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Text="Список программ пуст" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Apps.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                    </DockPanel>
+                </Border>
+
+                <!-- Сайты -->
+                <Border Grid.Column="2" Style="{StaticResource SettingsCard}" Padding="18,16">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}">
+                            <Run Text="Сайты" /><Run Text="  " /><Run Text="{Binding ListTitle, Mode=OneWay}" FontWeight="Normal" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" />
+                        </TextBlock>
+
+                        <Grid DockPanel.Dock="Top" Margin="0,10,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:TextBox x:Name="DomainBox" Height="34" PlaceholderText="например, gosuslugi.ru"
+                                        Text="{Binding NewDomain, UpdateSourceTrigger=PropertyChanged}"
+                                        KeyDown="DomainBox_KeyDown" AutomationProperties.Name="Домен сайта" />
+                            <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Width="34" Height="34" Padding="0" Margin="8,0,0,0"
+                                    Command="{Binding AddDomainCommand}" ToolTip="Добавить сайт" AutomationProperties.Name="Добавить сайт">
+                                <ui:SymbolIcon Symbol="Add24" FontSize="15" />
+                            </Button>
+                        </Grid>
+
+                        <TextBlock DockPanel.Dock="Bottom" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
+                                   TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Правило действует и на все поддомены. «ru» — все сайты в зоне .ru." />
+
+                        <Border Style="{StaticResource RecessedPanel}" Padding="6">
+                            <Grid>
+                                <ListBox ItemsSource="{Binding Domains}" ItemContainerStyle="{StaticResource CompactListItem}"
+                                         HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         Background="Transparent" BorderThickness="0">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <ui:SymbolIcon Symbol="Globe24" FontSize="15" Foreground="{StaticResource TextMutedBrush}"
+                                                               VerticalAlignment="Center" Margin="4,0,0,0" />
+                                                <TextBlock Grid.Column="1" Text="{Binding}" FontSize="13.5" Foreground="{StaticResource TextPrimaryBrush}"
+                                                           Margin="10,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <Button Grid.Column="2" Style="{StaticResource GhostIconButton}" Width="28" Height="28"
+                                                        ToolTip="Убрать из списка" AutomationProperties.Name="Убрать из списка"
+                                                        Command="{Binding DataContext.RemoveDomainCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                        CommandParameter="{Binding}">
+                                                    <ui:SymbolIcon Symbol="Dismiss20" FontSize="13" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Text="Список сайтов пуст" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Domains.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- Карточка 4: Исключения (Direct / мимо VPN) -->
+            <Border Grid.Row="4" Style="{StaticResource SettingsCard}" Padding="20,16" Margin="0,14,0,0"
+                    DataContext="{Binding DataContext.DirectBypass, RelativeSource={RelativeSource AncestorType=Window}}">
+                <StackPanel>
+                    <TextBlock Text="ИСКЛЮЧЕНИЯ DIRECT" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Исключения (Direct / мимо VPN)" Style="{StaticResource H2}" FontSize="16" />
+                            <TextBlock Text="Выбранные IP, подсети, домены, порты и процессы идут напрямую, даже при включённом TUN (strict_route)."
+                                       Style="{StaticResource Sub}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}"
+                                         AutomationProperties.Name="Исключения (Direct)" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <TextBlock FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,8" TextWrapping="Wrap"
+                               Text="По одному правилу на строку, # — комментарий. Примеры: 2.56.3.186, 10.0.0.0/8, example.com, .ru, port:22, process:ssh.exe" />
+
+                    <Border Padding="0">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource RecessedPanel}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=DirectRulesEditor}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBox x:Name="DirectRulesEditor" Style="{StaticResource RecessedMonoEditor}"
+                                 AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 MinHeight="120" MaxHeight="220" TextWrapping="NoWrap"
+                                 AutomationProperties.Name="Список исключений Direct"
+                                 Text="{Binding RulesText, UpdateSourceTrigger=PropertyChanged}" />
+                    </Border>
+
+                    <!-- Ошибка валидации -->
+                    <Border CornerRadius="10" Padding="11,8" Margin="0,8,0,0"
+                            Background="{StaticResource StatusDangerSoftBrush}"
+                            BorderBrush="{StaticResource StatusDangerBrush}" BorderThickness="1"
+                            Visibility="{Binding ValidationError, Converter={x:Static local:EmptyToCollapsed.Instance}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="6" Height="6" Fill="{StaticResource StatusDangerBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding ValidationError}" FontSize="12.5" Foreground="{StaticResource StatusDangerBrush}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Статус-пилюля и кнопка live-применения -->
+                    <DockPanel Margin="0,12,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="34" Padding="16,0"
+                                Content="Применить" IsEnabled="{Binding CanApply}"
+                                Command="{Binding DataContext.ApplyDirectBypassCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+
+                        <Border Style="{StaticResource StatusPill}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="6" Height="6" VerticalAlignment="Center" Margin="0,0,7,0">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{StaticResource StatusNeutralBrush}" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding Enabled}" Value="True" />
+                                                        <Condition Binding="{Binding CanApply}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Fill" Value="{StaticResource StatusSuccessBrush}" />
+                                                </MultiDataTrigger>
+                                                <DataTrigger Binding="{Binding CanApply}" Value="False">
+                                                    <Setter Property="Fill" Value="{StaticResource StatusDangerBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding Summary}" FontSize="11.5" FontWeight="Medium"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </DockPanel>
+                </StackPanel>
             </Border>
         </Grid>
-
-        <!-- Правила поменяли при включённом VPN -->
-        <Border Grid.Row="3" Margin="0,12,0,0" Padding="16,10" CornerRadius="10" Background="{StaticResource Surface2}"
-                Visibility="{Binding DataContext.SplitPending, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
-            <DockPanel>
-                <ui:Button DockPanel.Dock="Right" Content="Применить сейчас" Appearance="Primary"
-                           Command="{Binding DataContext.ApplySplitCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                <TextBlock Text="Правила изменились. Применить к текущему подключению?" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </DockPanel>
-        </Border>
-
-        <!-- Исключения (Direct / мимо VPN) -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="20,16" Margin="0,16,0,0"
-                DataContext="{Binding DataContext.DirectBypass, RelativeSource={RelativeSource AncestorType=Window}}">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Исключения (Direct / мимо VPN)" FontFamily="{StaticResource Display}" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="Выбранные IP, подсети, домены, порты и процессы идут напрямую, даже при включённом TUN (strict_route)." Style="{StaticResource Sub}" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}" AutomationProperties.Name="Исключения (Direct)" VerticalAlignment="Center" />
-                </Grid>
-                <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,6" TextWrapping="Wrap"
-                           Text="По одному правилу на строку, # — комментарий. Примеры: 2.56.3.186, 10.0.0.0/8, example.com, .ru, port:22, process:ssh.exe" />
-                <TextBox AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                         FontFamily="Cascadia Mono, Consolas" FontSize="13" MinHeight="120" MaxHeight="220"
-                         Padding="10,8" TextWrapping="NoWrap"
-                         AutomationProperties.Name="Список исключений Direct"
-                         Text="{Binding RulesText, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Text="{Binding ValidationError}" Margin="0,8,0,0" TextWrapping="Wrap"
-                           Foreground="{x:Static local:StatusBrushes.Error}"
-                           Visibility="{Binding ValidationError, Converter={x:Static local:EmptyToCollapsed.Instance}}" />
-                <DockPanel Margin="0,12,0,0">
-                    <ui:Button DockPanel.Dock="Right" Content="Применить" Appearance="Primary" IsEnabled="{Binding CanApply}"
-                               Command="{Binding DataContext.ApplyDirectBypassCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                    <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{StaticResource Text2}" TextWrapping="Wrap" />
-                </DockPanel>
-            </StackPanel>
-        </Border>
-    </Grid>
     </ScrollViewer>
 </UserControl>
